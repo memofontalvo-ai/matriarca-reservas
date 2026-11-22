@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.63'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.65'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -8317,7 +8317,8 @@ function toggleConfigGrupo(id){
   const chevron = document.getElementById('chevron_' + id);
   const yaAbierto = contenido.style.display !== 'none';
   if(id === 'grupoInformesAdmin' && !yaAbierto) poblarSelectorInformeResponsable();
-  ['grupoMensajes', 'grupoHorarios', 'grupoCarrusel', 'grupoEventos', 'grupoUsuarios', 'grupoBackup', 'grupoInformesAdmin', 'grupoClientes', 'grupoBajaDatos', 'grupoPeligro'].forEach(otroId => {
+  if(id === 'grupoFranjas' && !yaAbierto){ try{ actualizarResumenFranjasSinAsignar(); }catch(e){ console.warn(e); } }
+  ['grupoMensajes', 'grupoHorarios', 'grupoCarrusel', 'grupoEventos', 'grupoUsuarios', 'grupoBackup', 'grupoFranjas', 'grupoInformesAdmin', 'grupoClientes', 'grupoBajaDatos', 'grupoPeligro'].forEach(otroId => {
     const otroContenido = document.getElementById(otroId);
     const otroChevron = document.getElementById('chevron_' + otroId);
     if(otroContenido) otroContenido.style.display = 'none';
@@ -9338,6 +9339,47 @@ function diaEsFinDeSemanaCena(fechaStr){
   const dow = new Date(fechaStr+'T12:00:00').getDay(); // 5=viernes, 6=sábado
   return dow === 5 || dow === 6;
 }
+// ===== Asignar franja a las cenas que no tienen (solo admin, desde Config) =====
+// Las cenas de viernes/sábado sin Cena 1 / Cena 2 no le salen a la host en
+// su pantalla ni cuentan en los totales por franja. Este botón las pasa
+// TODAS a Cena 2 (franjaCena = 'show'). Solo toca reservas CONFIRMADAS de cena
+// en viernes/sábado, de hoy en adelante, que no tengan franja.
+function reservasCenaSinFranja(){
+  const hoy = fechaISO(new Date());
+  return reservas.filter(r => r.turno === 'cena' && !r.franjaCena && r.estado === 'confirmada'
+    && r.fecha && r.fecha >= hoy && diaEsFinDeSemanaCena(r.fecha));
+}
+function actualizarResumenFranjasSinAsignar(){
+  const el = document.getElementById('franjasSinAsignarResumen');
+  if(!el) return;
+  const n = reservasCenaSinFranja().length;
+  el.textContent = n === 0 ? 'No hay cenas de viernes/sábado sin franja de hoy en adelante.' : `Hay ${n} reserva${n===1?'':'s'} de cena sin franja de hoy en adelante.`;
+}
+async function asignarFranjaCenasSinFranja(){
+  if(!usuarioActual || usuarioActual.rol !== 'admin') return;
+  const lista = reservasCenaSinFranja();
+  if(lista.length === 0){ actualizarResumenFranjasSinAsignar(); alert('No hay cenas sin franja para asignar.'); return; }
+  const porDia = {};
+  lista.forEach(r => { porDia[r.fecha] = porDia[r.fecha] || {n:0, pax:0}; porDia[r.fecha].n++; porDia[r.fecha].pax += Number(r.pax)||0; });
+  const detalle = Object.keys(porDia).sort().map(f => `• ${formatearFechaCorta(f)}: ${porDia[f].n} reservas · ${porDia[f].pax} personas`).join('\n');
+  if(!confirm(`Se van a pasar a Cena 2 estas ${lista.length} reservas que no tienen franja:\n\n${detalle}\n\n¿Continuar?`)) return;
+  const btn = document.getElementById('btnAsignarFranja');
+  if(btn) btn.disabled = true;
+  try{
+    for(let i = 0; i < lista.length; i += 400){
+      const lote = db.batch();
+      lista.slice(i, i+400).forEach(r => lote.update(db.collection('reservas').doc(r.id), { franjaCena: 'show', franjaAsignadaAuto: true }));
+      await lote.commit();
+    }
+    alert(`Listo: ${lista.length} reservas quedaron en Cena 2.`);
+  }catch(err){
+    console.error(err);
+    alert('No se pudo asignar la franja: ' + (err && err.message ? err.message : err));
+  }finally{
+    if(btn) btn.disabled = false;
+    actualizarResumenFranjasSinAsignar();
+  }
+}
 function renderFranjaCenaBlock(){
   const bloque = document.getElementById('franjaCenaBlock');
   if(!bloque) return;
@@ -9362,6 +9404,16 @@ function renderFranjaCenaBlock(){
       sugerenciaEl.innerHTML = '';
     }
   }
+}
+// v6.65 — Cena de viernes/sábado: para CONFIRMAR una reserva es obligatorio
+// elegir Cena 1 o Cena 2 (si no, la host no la ve y los totales por franja no cuadran).
+function exigirFranjaCena(fecha, turno){
+  if(turno !== 'cena' || !diaEsFinDeSemanaCena(fecha)) return true;
+  if(String(document.getElementById('fFranjaCena').value || '').trim()) return true;
+  const bloque = document.getElementById('franjaCenaBlock');
+  if(bloque){ bloque.style.display = 'block'; try{ bloque.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){} }
+  alert('Es necesario asignar la franja de la cena: elige Cena 1 o Cena 2 para poder guardar.');
+  return false;
 }
 function usarSugerenciaHoraSalida(){
   const el = document.getElementById('fHoraSalida');
@@ -9626,6 +9678,7 @@ function guardarReserva(){
     if(turnoOk === null) return;
     turnoFinal = turnoOk;
   }
+  if(estadoSeleccionado === 'confirmada' && !exigirFranjaCena(fechaFinal, turnoFinal)) return;
   // Si esta reserva cae en un evento especial que exige cover, no se deja
   // marcar como Aprobada sin haber cargado cuánto se cobró (con su
   // comprobante) — se queda en Pendiente hasta que eso esté completo.
@@ -9850,6 +9903,7 @@ function enviarParaAprobacion(){
     }
   }
 
+  if(!exigirFranjaCena(modalFecha, modalTurno)) return;
   const btnAprob = document.getElementById('btnEnviarParaAprobacion');
   if(btnAprob){ btnAprob.disabled = true; btnAprob.textContent = 'Guardando…'; }
 

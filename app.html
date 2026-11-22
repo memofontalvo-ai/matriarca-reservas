@@ -409,6 +409,24 @@
         </div>
       </div>
 
+      <!-- ===== GRUPO: FRANJAS DE CENA ===== -->
+      <div class="config-grupo">
+        <button class="config-grupo-header" onclick="toggleConfigGrupo('grupoFranjas')">
+          <span>🌙 Franjas de cena</span>
+          <span class="config-grupo-chevron" id="chevron_grupoFranjas">›</span>
+        </button>
+        <div class="config-grupo-contenido" id="grupoFranjas" style="display:none;">
+        <div class="config-mensaje-bloque">
+          <div class="config-mensaje-titulo">🎶 Asignar franja a las cenas sin franja</div>
+          <div class="config-mensaje-sub">Las reservas confirmadas de cena de viernes y sábado (de hoy en adelante) que no tienen Cena 1 ni Cena 2 no le aparecen a la host. Este botón las pasa todas a <b>Cena 2</b>. Antes de aplicar te muestra cuáles son y te pide confirmar.</div>
+          <div id="franjasSinAsignarResumen" style="margin-bottom:8px; font-size:12.5px; color:var(--text-dim);"></div>
+          <div class="config-mensaje-acciones">
+            <button class="btn-config-guardar" id="btnAsignarFranja" onclick="asignarFranjaCenasSinFranja()">🎶 Asignar franja 2 a las que no tienen</button>
+          </div>
+        </div>
+        </div>
+      </div>
+
       <!-- ===== GRUPO: BACKUP ===== -->
       <div class="config-grupo">
         <button class="config-grupo-header" onclick="toggleConfigGrupo('grupoBackup')">
@@ -611,7 +629,7 @@
      version-tag quedara adentro, no se vería en la pantalla de login. Aquí
      afuera, es visible siempre — login o ya adentro de la app — para poder
      confirmar en cualquier momento qué versión quedó publicada. -->
-<div class="version-tag">v6.63</div>
+<div class="version-tag">v6.65</div>
 
 
 <div class="overlay" id="overlay">
@@ -736,7 +754,7 @@
         </select>
         <div id="turnoInvalidoAviso" class="turno-invalido-aviso" style="display:none;"></div>
         <div class="field" id="franjaCenaBlock" style="display:none; margin-top:10px;">
-          <label>Cena 1 (temprano) o Cena 2 (show) <span style="font-weight:400; text-transform:none; color:var(--text-muted);">— solo viernes y sábado</span></label>
+          <label>Cena 1 (temprano) o Cena 2 (show) <span style="font-weight:400; text-transform:none; color:var(--text-muted);">— solo viernes y sábado · obligatorio para confirmar</span></label>
           <div class="estado-select phone-estado-select" id="franjaCenaSelect">
             <button type="button" class="estado-opt sel-franja" data-val="temprano">🕕 <span>Cena 1 · Temprano</span></button>
             <button type="button" class="estado-opt sel-franja" data-val="show">🎶 <span>Cena 2 · Show</span></button>
@@ -1399,6 +1417,6 @@
 </div>
 
 
-<script src="app.js?v=6.63"></script>
+<script src="app.js?v=6.65"></script>
 </body>
 </html>
