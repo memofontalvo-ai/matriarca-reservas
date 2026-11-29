@@ -483,3 +483,32 @@ input[type=checkbox]{ filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); }
   *{ transition:none !important; }
   .loading::after, .is-loading::after, .skeleton{ animation:none; }
 }
+
+/* ===== 7) Resumen del día (Solicitudes y Por día): tarjetas, paneles y total ===== */
+:root{
+  --rdd-marfil:#2a3453; --rdd-marfil-text:#f7f3ea; --rdd-marfil-text-dim:#b4bdd0; --rdd-marfil-icon:#f1d088;
+  --rdd-panel:#1c2540; --rdd-panel-border:rgba(255,255,255,.09);
+}
+.rdd-card, .rdd-mesa-card{
+  background:linear-gradient(180deg,#2d3858,#222b46) !important;
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 8px 18px rgba(3,6,16,.45);
+}
+.rdd-card-icon{ background:linear-gradient(180deg,#161d33,#1c2540); box-shadow:inset 0 2px 4px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.08); }
+.rdd-card-num{ color:#f7f3ea; text-shadow:0 0 14px rgba(241,208,136,.25); }
+.rdd-mesa-nums{ border-top-color:rgba(255,255,255,.10); }
+.rdd-mesa-head span{ color:#f1d088; }
+.rdd-panel{
+  background:linear-gradient(180deg,#252f4b,#1b2339) !important;
+  border:1px solid rgba(255,255,255,.09) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 10px 24px rgba(3,6,16,.45);
+}
+.rdd-row{ border-bottom-color:rgba(255,255,255,.09); }
+.rdd-row-icon{ box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 2px 5px rgba(3,6,16,.4); }
+.rdd-fecha-pill{ background:linear-gradient(180deg,#3d4766,#2a334f) !important; border:1px solid rgba(255,255,255,.12) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 4px 10px rgba(3,6,16,.4); }
+.rdd-total{
+  background:linear-gradient(180deg,#f6dc9b,#dfb35c 55%,#b8862f) !important;
+  border:1px solid rgba(255,235,180,.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -3px 6px rgba(110,72,12,.35), 0 8px 18px rgba(3,6,16,.5);
+}
+.resumen-total{ background:linear-gradient(180deg,#252f4b,#1b2339); border:1px solid rgba(241,208,136,.35); box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 8px 18px rgba(3,6,16,.45); }
