@@ -49,8 +49,34 @@ body{margin:0; background:var(--bg); color:var(--text); font-family:-apple-syste
   color:#1a1a1a; font-weight:700; border:none; border-radius:12px; font-size:15px;
 }
 </style>
+<style id="tema-v7">
+/* ===== TEMA v7 · azul noche con relieve y oro — solo diseño (borrar este bloque devuelve el diseño anterior) ===== */
+:root{
+  --bg:#131a2c; --panel:#1c2540; --panel-alt:#212a44; --panel2:#212a44; --panel-raised:#2a3453;
+  --border:#36425f; --text:#f7f3ea; --text-muted:#b4bdd0; --text-dim:#8d97ae;
+  --gold:#dfb35c; --gold-bright:#f1d088;
+  --t7-top:#252f4b; --t7-bot:#1b2339; --t7-btn1:#3d4766; --t7-btn2:#2a334f;
+  --t7-g1:#f6dc9b; --t7-g2:#dfb35c; --t7-g3:#b8862f; --t7-ink:#2a1c05;
+}
+html{background:#131a2c}
+body{background:radial-gradient(130% 45% at 50% 0%,#2c3a63 0%,#151c31 60%,#101728 100%) fixed !important;color:#f7f3ea}
+.version-tag{position:fixed;top:6px;right:8px;font:10px monospace;color:#8d97ae;background:rgba(26,34,56,.9);border:1px solid #36425f;border-radius:6px;padding:2px 7px;z-index:500;pointer-events:none}
+.logo-header .marca{background:linear-gradient(180deg,#fbe7b0,#e3b660 50%,#b8862f);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.evento-card{background:linear-gradient(180deg,var(--t7-top),var(--t7-bot)) !important;border:1px solid rgba(255,255,255,.09) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 24px rgba(3,6,16,.45) !important;border-radius:16px}
+.evento-card:active{transform:translateY(1px)}
+.evento-card-img{border-bottom:1px solid rgba(241,208,136,.35)}
+.detalle-overlay{background:rgba(6,9,20,.72)}
+.detalle-panel{background:linear-gradient(180deg,var(--t7-top),var(--t7-bot)) !important;border-top:1.5px solid rgba(241,208,136,.5);box-shadow:0 -12px 30px rgba(3,6,16,.6)}
+.btn-reservar{background:linear-gradient(180deg,var(--t7-g1),var(--t7-g2) 55%,var(--t7-g3)) !important;color:var(--t7-ink) !important;border:1px solid rgba(255,235,180,.6) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 5px rgba(110,72,12,.35),0 6px 14px rgba(3,6,16,.5) !important;text-shadow:0 1px 0 rgba(255,255,255,.3);}
+.btn-reservar:active{transform:translateY(1px);box-shadow:inset 0 3px 6px rgba(110,72,12,.5)!important}
+.detalle-cerrar{color:#d0d6e4}
+*:focus-visible{outline:2px solid #f1d088;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<meta name="theme-color" content="#131A2C">
 </head>
 <body>
+<div class="version-tag">v2.0</div>
 <div class="wrap">
   <div class="logo-header">
     <div class="marca">La Matriarca</div>

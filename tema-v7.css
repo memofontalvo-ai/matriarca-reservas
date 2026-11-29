@@ -1,0 +1,485 @@
+/* =====================================================================
+   TEMA v7 — "Noche azul con relieve y oro"  (La Matriarca · reservasbq.com)
+   ---------------------------------------------------------------------
+   SOLO DISEÑO. Esta hoja se carga DESPUÉS de app.css y únicamente cambia
+   colores, sombras, relieves y estados visuales. No toca funciones, textos,
+   tamaños de las estructuras ni la lógica de la aplicación.
+   Para volver al diseño anterior basta con quitar el <link> a este archivo
+   en app.html (no hay que tocar nada más).
+
+   1) TOKENS (variables)          4) Formularios y controles
+   2) Superficies y cabecera      5) Calendario, tarjetas, hosts
+   3) Botones y estados activos   6) Modales, avisos, carga (loading)
+   ===================================================================== */
+
+/* ---------- 1) TOKENS ---------- */
+:root{
+  /* Fondo y superficies: azul noche limpio, por capas */
+  --bg: #131a2c;
+  --panel: #1a2238;
+  --panel-alt: #212a44;
+  --panel-raised: #2a3454;
+  --border: #36425f;
+  --border-soft: rgba(255,255,255,0.09);
+
+  /* Texto: marfil / plata */
+  --text: #f7f3ea;
+  --text-muted: #bcc4d6;
+  --text-dim: #8d97ae;
+
+  /* Oro metálico */
+  --gold: #d8aa55;
+  --gold-bright: #f1d088;
+
+  /* Semánticos (misma lógica, un poco más vivos sobre el azul) */
+  --confirmed: #4cc38a;
+  --confirmed-bg: rgba(76,195,138,0.16);
+  --pending: #58b7d1;
+  --pending-bg: rgba(88,183,209,0.16);
+  --cancelled: #ea6a72;
+  --cancelled-bg: rgba(234,106,114,0.16);
+  --terracota: #ef7358;
+
+  /* Tokens propios del tema */
+  --t7-surface-top: #252f4b;
+  --t7-surface-bot: #1b2339;
+  --t7-btn-top: #3d4766;
+  --t7-btn-bot: #2a334f;
+  --t7-gold-top: #f6dc9b;
+  --t7-gold-mid: #dfb35c;
+  --t7-gold-bot: #b8862f;
+  --t7-ink-on-gold: #2a1c05;
+  --t7-light: inset 0 1px 0 rgba(255,255,255,0.16);
+  --t7-shade: inset 0 -2px 4px rgba(0,0,0,0.28);
+  --t7-drop: 0 5px 12px rgba(3,6,16,0.50), 0 1px 3px rgba(3,6,16,0.60);
+  --t7-drop-soft: 0 8px 22px rgba(3,6,16,0.42);
+  --t7-glow-gold: 0 0 0 1px rgba(241,208,136,0.55), 0 4px 16px rgba(216,170,85,0.38);
+  --t7-focus: 0 0 0 2px rgba(241,208,136,0.55), 0 0 12px rgba(216,170,85,0.35);
+  --t7-ease: cubic-bezier(.2,.7,.2,1);
+}
+
+/* ---------- 2) SUPERFICIES Y CABECERA ---------- */
+body{
+  background:
+    radial-gradient(ellipse 900px 520px at 12% -8%, rgba(70,92,140,0.30) 0%, rgba(70,92,140,0) 62%),
+    linear-gradient(180deg, #172036 0%, var(--bg) 48%, #101728 100%);
+  background-attachment: fixed;
+}
+::-webkit-scrollbar-thumb{background:#3a4666;}
+
+header,
+.logo-header,
+.app-toggle,
+.header-simple{
+  background: linear-gradient(180deg, #1f2945 0%, #19213a 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  box-shadow: 0 6px 14px rgba(3,6,16,0.30);
+}
+.logo-header{ position:relative; }
+.logo-header::after{ /* hilo dorado fino bajo el logo */
+  content:''; position:absolute; left:0; right:0; bottom:0; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(241,208,136,0.45), transparent);
+  pointer-events:none;
+}
+.logo-header-sub{ color:#a9b2c8; }
+.logo-header-img{ filter: drop-shadow(0 2px 6px rgba(216,170,85,0.30)); }
+
+/* Botón redondo "+" de Nueva reserva: esfera dorada con relieve */
+.btn-nueva-reserva-header .fab-icon{
+  background: radial-gradient(circle at 32% 24%, #fbe7b0 0%, var(--t7-gold-mid) 48%, var(--t7-gold-bot) 100%);
+  color: var(--t7-ink-on-gold);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.65), inset 0 -3px 5px rgba(100,66,10,0.45),
+              0 0 0 2px rgba(241,208,136,0.35), 0 6px 14px rgba(3,6,16,0.55);
+}
+.btn-nueva-reserva-header:active .fab-icon{ transform:translateY(1px) scale(.96); filter:brightness(1.05); }
+.btn-nueva-reserva-header span:last-child{ text-shadow:0 1px 2px rgba(0,0,0,0.5); }
+
+/* Cápsula de versión / usuario */
+.header-userbox{
+  background: linear-gradient(180deg, rgba(8,12,26,0.70), rgba(18,25,44,0.70));
+  border: 1.5px solid rgba(216,170,85,0.65);
+  box-shadow: var(--t7-light), 0 5px 12px rgba(3,6,16,0.50);
+}
+
+/* Píldoras de estado: conexión y usuarios en línea */
+.estado-conexion,
+.usuarios-en-linea{
+  background: linear-gradient(180deg, #2d3752 0%, #202942 100%);
+  border: 1.5px solid rgba(196,204,222,0.45);
+  box-shadow: var(--t7-light), var(--t7-shade), var(--t7-drop);
+}
+.usuario-en-linea-chip{
+  background: linear-gradient(180deg, #343f5e, #262f49);
+  border-color: rgba(255,255,255,0.14);
+  box-shadow: var(--t7-light);
+}
+.estado-conexion.conectado .estado-conexion-dot,
+.usuario-en-linea-chip .punto{ box-shadow: 0 0 0 3px rgba(76,195,138,0.22), 0 0 8px rgba(76,195,138,0.65); }
+
+/* Menú superior (Solicitudes / Por día / Host / ...): fichas en relieve */
+.app-toggle{ gap:3px; padding:7px 3px 0; }
+.app-toggle-label{ font-size:11px; letter-spacing:-0.1px; }
+.app-toggle-btn{
+  background: linear-gradient(180deg, var(--t7-btn-top) 0%, var(--t7-btn-bot) 100%);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-right: 1px solid rgba(255,255,255,0.10);
+  border-bottom: 3px solid rgba(0,0,0,0.25);
+  border-radius: 14px 14px 0 0;
+  color: var(--text-muted);
+  box-shadow: var(--t7-light), var(--t7-shade), 0 -2px 8px rgba(3,6,16,0.25);
+  transition: transform .12s var(--t7-ease), box-shadow .12s var(--t7-ease), color .12s;
+}
+.app-toggle-btn:last-child{ border-right: 1px solid rgba(255,255,255,0.10); }
+.app-toggle-btn:active{ transform:translateY(1px); }
+.app-toggle-btn.active{
+  background: linear-gradient(180deg, #1c2440 0%, #19213a 100%);
+  color: var(--gold-bright);
+  border-color: rgba(216,170,85,0.35);
+  border-bottom: 3px solid var(--gold);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.35), 0 3px 10px -2px rgba(216,170,85,0.45);
+  text-shadow: 0 0 10px rgba(241,208,136,0.45);
+}
+.badge-count{ box-shadow: var(--t7-light), 0 2px 5px rgba(3,6,16,0.45); }
+
+/* Barra inferior del celular (Lista / Plano / Resumen) */
+.bottom-nav{
+  background: linear-gradient(180deg, #1f2945 0%, #171e34 100%) !important;
+  border-top: 1px solid rgba(241,208,136,0.22) !important;
+  box-shadow: 0 -8px 18px rgba(3,6,16,0.40);
+}
+.bottom-nav button.active{ color:var(--gold-bright); text-shadow:0 0 10px rgba(241,208,136,0.45); }
+
+/* ---------- 3) BOTONES Y ESTADOS ACTIVOS ---------- */
+/* Base en relieve para TODOS los botones de acción */
+.btn-ghost,
+.btn-danger,
+.date-nav button,
+.cal-nav-btn,
+.cal-today-btn,
+.cal-jump,
+.turno-pill,
+.especial-btn,
+.filtro-fecha-reserva-btn,
+.filtro-fecha-limpiar,
+.btn-ver-comprobante,
+.btn-descargar-informe,
+.btn-toggle-hora-salida,
+.btn-confirmar-hora,
+.btn-cargar-abono,
+.btn-config-restaurar,
+.btn-forzar-conexion,
+.btn-agregar-mesa,
+.btn-editar-salon,
+.btn-nuevo-salon,
+.btn-elegir-mesa,
+.canal-nuevo-btn,
+.contacto-icon-btn,
+.host-pill,
+.host-filtro,
+.host-num-btn,
+.host-grupo-btn,
+.host-ver-mesa,
+.host-editar,
+.host-bloquear,
+.host-stepper button,
+.estado-opt,
+.rol-opcion,
+.tab,
+.phone-mesa-btn,
+.mesa-picker-cerrar{
+  background: linear-gradient(180deg, var(--t7-btn-top) 0%, var(--t7-btn-bot) 100%);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: var(--text-muted);
+  box-shadow: var(--t7-light), var(--t7-shade), var(--t7-drop);
+  transition: transform .12s var(--t7-ease), box-shadow .12s var(--t7-ease), filter .12s, color .12s;
+}
+.btn-ghost:hover,
+.date-nav button:hover,
+.cal-nav-btn:hover,
+.turno-pill:hover,
+.especial-btn:hover,
+.filtro-fecha-reserva-btn:hover,
+.host-pill:hover,
+.host-filtro:hover,
+.estado-opt:hover,
+.tab:hover{
+  background: linear-gradient(180deg, #48537a 0%, #313b5c 100%);
+  color: var(--text);
+  border-color: rgba(241,208,136,0.40);
+  filter:none;
+}
+.btn-danger{ color:var(--cancelled); border-color:rgba(234,106,114,0.55); }
+
+/* Principales: dorado metálico */
+.btn-primary,
+.new-btn,
+.btn-config-guardar,
+.login-btn,
+.btn-informe-ejecutivo,
+.btn-aprobacion,
+.phone-approval-btn,
+.host-registrar,
+.host-guardar-aforo,
+.filtro-fecha-aplicar,
+.ie-btn-descargar{
+  background: linear-gradient(180deg, var(--t7-gold-top) 0%, var(--t7-gold-mid) 52%, var(--t7-gold-bot) 100%);
+  color: var(--t7-ink-on-gold);
+  border: 1px solid rgba(255,235,180,0.55);
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.60), inset 0 -3px 5px rgba(110,72,12,0.40),
+              0 5px 14px rgba(3,6,16,0.50), 0 0 14px rgba(216,170,85,0.25);
+  transition: transform .12s var(--t7-ease), box-shadow .12s var(--t7-ease), filter .12s;
+}
+.btn-primary:hover,
+.new-btn:hover,
+.btn-config-guardar:hover,
+.login-btn:hover{ background: linear-gradient(180deg, #fbe7b0 0%, #e8bd68 52%, #c08f35 100%); filter:brightness(1.04); }
+
+/* Seleccionado / activo: dorado con brillo */
+.turno-pill.active,
+.especial-btn.activo,
+.filtro-fecha-reserva-btn.activo,
+.tab.active,
+.host-pill.active,
+.host-pill.on,
+.host-filtro.active,
+.host-filtro.on,
+.btn-confirmar-hora.confirmada,
+.btn-toggle-hora-salida.abierto,
+.estado-opt.on{
+  background: linear-gradient(180deg, var(--t7-gold-top) 0%, var(--t7-gold-mid) 55%, var(--t7-gold-bot) 100%);
+  color: var(--t7-ink-on-gold);
+  border-color: rgba(255,235,180,0.70);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.65), inset 0 -3px 5px rgba(110,72,12,0.35), var(--t7-glow-gold);
+  text-shadow: 0 1px 0 rgba(255,255,255,0.30);
+}
+/* Los estados con color propio conservan su significado */
+.estado-opt.sel-confirmada.on{ background:linear-gradient(180deg,#2c6a4f,#1f4d3a); border-color:var(--confirmed); color:#c8f5de; box-shadow:var(--t7-light), 0 0 12px rgba(76,195,138,0.30); text-shadow:none; }
+.estado-opt.sel-pendiente.on{ background:linear-gradient(180deg,#27607a,#1b4558); border-color:var(--pending); color:#cfeefa; box-shadow:var(--t7-light), 0 0 12px rgba(88,183,209,0.30); text-shadow:none; }
+.estado-opt.sel-walkin.on{ background:linear-gradient(180deg,#4c566c,#373f52); border-color:#9aa3b2; color:#e6eaf2; box-shadow:var(--t7-light); text-shadow:none; }
+.estado-opt.sel-cancelada.on{ background:linear-gradient(180deg,#7d3139,#5b2229); border-color:var(--cancelled); color:#ffd6d9; box-shadow:var(--t7-light), 0 0 12px rgba(234,106,114,0.30); text-shadow:none; }
+.estado-opt.sel-comercial.on{ background:linear-gradient(180deg,#5a4796,#42347a); border-color:#b79bf0; color:#e8defc; box-shadow:var(--t7-light), 0 0 12px rgba(183,155,240,0.30); text-shadow:none; }
+
+/* Presionado */
+.btn:active,
+.btn-ghost:active,
+.btn-primary:active,
+.new-btn:active,
+.btn-config-guardar:active,
+.date-nav button:active,
+.cal-nav-btn:active,
+.turno-pill:active,
+.especial-btn:active,
+.filtro-fecha-reserva-btn:active,
+.host-pill:active,
+.host-filtro:active,
+.estado-opt:active,
+.tab:active{
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.40), 0 1px 2px rgba(3,6,16,0.50);
+}
+/* Deshabilitado */
+button:disabled,
+.btn:disabled,
+.btn[disabled]{ opacity:.5; filter:saturate(.6); box-shadow:none; cursor:not-allowed; transform:none; }
+/* Foco con teclado */
+button:focus-visible,
+a:focus-visible,
+.app-toggle-btn:focus-visible{ outline:none; box-shadow: var(--t7-focus); }
+
+/* Botones de turno (Todos / Desayuno / ...) un poco más "píldora 3D" */
+.turno-pill{ border-radius:999px; }
+.turno-pill.off{ opacity:.45; }
+
+/* Botones cuadrados de la barra de acciones del día (estrella, apretón, candado) */
+.especial-btn{ border-radius:12px; }
+
+/* ---------- 4) FORMULARIOS Y CONTROLES ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not(.buscador-cliente-input),
+select,
+textarea{
+  background: linear-gradient(180deg, #161d33 0%, #1c2540 100%);
+  border: 1px solid #3a4768;
+  color: var(--text);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.38), 0 1px 0 rgba(255,255,255,0.06);
+  transition: border-color .15s, box-shadow .15s;
+}
+input::placeholder, textarea::placeholder{ color:#7f8aa3; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not(.buscador-cliente-input):focus,
+select:focus,
+textarea:focus{
+  outline:none;
+  border-color: var(--gold);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.38), var(--t7-focus);
+}
+input:disabled, select:disabled, textarea:disabled{ opacity:.55; }
+.field label{ color:#c4cce0; }
+
+/* Casillas, radios y switches: acento dorado */
+input[type=checkbox], input[type=radio], input[type=range]{ accent-color: var(--gold); }
+input[type=checkbox]{ filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); }
+
+/* Buscadores: el recuadro es el contenedor (el input queda transparente dentro) */
+.buscador-cliente-wrap{
+  background: linear-gradient(180deg, #161d33 0%, #1c2540 100%);
+  border: 1px solid #3a4768;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.38), 0 1px 0 rgba(255,255,255,0.06);
+  transition: border-color .15s, box-shadow .15s;
+}
+.buscador-cliente-wrap:focus-within{ border-color:var(--gold); box-shadow: inset 0 2px 5px rgba(0,0,0,0.38), var(--t7-focus); }
+.host-buscar{ background: linear-gradient(180deg, #161d33 0%, #1c2540 100%); }
+
+/* ---------- 5) CALENDARIO, TARJETAS, HOST ---------- */
+/* Superficies elevadas */
+.calendario-inline-wrap,
+.date-nav-solicitudes,
+.res-card,
+.solicitud-card-global,
+.host-card,
+.host-aforo,
+.host-aforo-dia,
+.host-resumen,
+.host-sinreserva,
+.config-grupo,
+.config-mensaje-bloque,
+.salon-card-admin,
+.resumen-dia-card,
+.resumen-sol-card,
+.resumen-mini,
+.reg-card,
+.reg-hero,
+.capacidad-turnos-panel,
+.filtro-fecha-reserva-panel,
+.phone-calendar-card,
+.phone-date-card,
+.mesa-picker-box{
+  background: linear-gradient(180deg, var(--t7-surface-top) 0%, var(--t7-surface-bot) 100%);
+  border: 1px solid rgba(255,255,255,0.09);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), var(--t7-drop-soft);
+}
+.res-card:hover,
+.solicitud-card-global:hover{ border-color: rgba(241,208,136,0.55); }
+.cancelada-card{ opacity:.55; }
+/* Los bordes de color por estado siguen mandando */
+.solicitud-card{ border-color:#c79bff; }
+.lista-espera-card, .solicitud-card-global.card-por-aprobar, .solicitud-card-global.card-lista-espera{ border-color:#e8a33d; }
+.solicitud-card-global.card-aprobada{ border-color:var(--confirmed); }
+.solicitud-card-global.card-mensaje-enviado{ border-color:#9aa3b2; }
+
+/* Calendario */
+.cal-day:hover{ background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.14); }
+.cal-day.today{
+  border-color: rgba(241,208,136,0.75); color: var(--gold-bright);
+  box-shadow: inset 0 0 0 1px rgba(241,208,136,0.25), 0 0 10px rgba(216,170,85,0.25);
+}
+.cal-day.selected{
+  background: linear-gradient(180deg, #8a7a5c 0%, #6a5c45 100%);
+  color: #fff7e2; font-weight:800;
+  border: 1.5px solid rgba(241,208,136,0.85);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -3px 6px rgba(0,0,0,0.35),
+              0 5px 12px rgba(3,6,16,0.55), 0 0 16px rgba(216,170,85,0.35);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.55);
+}
+/* Etiquetas de total por día: oro pulido en relieve */
+.cal-day-count{
+  background: linear-gradient(180deg, #f6dc9b 0%, #dfb35c 55%, #c1923a 100%);
+  color:#2a1c05; border:1px solid rgba(255,235,180,0.55);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.60), 0 2px 5px rgba(3,6,16,0.50);
+}
+.cal-day-count.especial{
+  background: linear-gradient(180deg, #ffe9ae 0%, #f0c866 55%, #cf9d3e 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.65), 0 0 10px rgba(255,215,106,0.55), 0 2px 5px rgba(3,6,16,0.50);
+}
+.cal-day-count.pendiente{
+  background: linear-gradient(180deg, #ffc27a 0%, #f08f2c 60%, #cc6f14 100%);
+  color:#2a1300; border-color:rgba(255,205,150,0.6);
+}
+.cal-day-count.bloqueado{
+  background: linear-gradient(180deg, #ef7a7a 0%, #d24c4c 100%); color:#fff;
+}
+.cal-day.selected .cal-day-count{ background:#1b1407; color:var(--gold-bright); border-color:rgba(241,208,136,0.5); }
+/* Día bloqueado: placa de bronce con candado */
+.cal-day-bloqueado{ opacity:1; }
+.cal-day-bloqueado::after{
+  border:1.5px solid rgba(214,160,92,0.75); border-radius:12px;
+  background: linear-gradient(180deg, rgba(150,110,70,0.30), rgba(70,50,40,0.30));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 3px 8px rgba(3,6,16,0.45);
+}
+.cal-inline-leyenda, .calendario-inline-wrap .cal-inline-leyenda{ border-top-color: rgba(255,255,255,0.08); color:#9aa5bf; }
+.cal-aviso-navegando{
+  background: linear-gradient(180deg, rgba(120,92,44,0.30), rgba(70,56,36,0.30));
+  border:1.5px solid rgba(216,170,85,0.65); color:#f0d9a0;
+  box-shadow: var(--t7-light), var(--t7-drop-soft);
+}
+
+/* Insignias de estado */
+.badge{ box-shadow: inset 0 1px 0 rgba(255,255,255,0.10); }
+.badge.turno-badge{ background:linear-gradient(180deg,#2f3956,#242d47); }
+
+/* Config: cabeceras de grupo como botones elevados */
+.config-grupo-header{
+  background: linear-gradient(180deg, var(--t7-btn-top) 0%, var(--t7-btn-bot) 100%);
+  box-shadow: var(--t7-light), var(--t7-shade);
+}
+.config-grupo-header:hover{ filter:brightness(1.08); }
+
+/* Host: contadores y tarjetas con volumen */
+.host-card{ border-radius:14px; }
+.host-n, .host-stat{ text-shadow:0 1px 2px rgba(0,0,0,0.45); }
+
+/* Plano de mesas dentro de la app: fondo azul noche */
+.plano-canvas-app, .plano-canvas-libre{ background-color:#161d33; }
+
+/* ---------- 6) MODALES, AVISOS Y CARGA ---------- */
+.overlay{ background: rgba(6,9,22,0.80); }
+.modal,
+.mesa-picker-box,
+.cal-modal,
+.phone-calendar-overlay .phone-calendar-card{
+  background: linear-gradient(180deg, #252f4c 0%, #1a2238 100%);
+  border: 1px solid rgba(241,208,136,0.22);
+  border-top: 1px solid rgba(255,255,255,0.18);
+  box-shadow: 0 -1px 0 rgba(255,255,255,0.06) inset, 0 24px 60px rgba(2,4,12,0.70), 0 0 0 1px rgba(0,0,0,0.30);
+}
+.modal h3{ color:var(--gold-bright); }
+.login-box{
+  background: linear-gradient(180deg, #252f4c 0%, #1a2238 100%);
+  border: 1px solid rgba(241,208,136,0.25);
+  box-shadow: 0 24px 60px rgba(2,4,12,0.70), var(--t7-light);
+}
+.login-error, .reg-error, .host-sr-error{
+  background: rgba(234,106,114,0.14); border:1px solid rgba(234,106,114,0.65); color:#ffb4b9;
+  box-shadow: var(--t7-light);
+}
+.alerta-atrasadas{ background: linear-gradient(180deg, rgba(239,115,88,0.20), rgba(239,115,88,0.10)); box-shadow: var(--t7-light); }
+.aviso-bloqueo-dia, .turno-invalido-aviso{ box-shadow: var(--t7-light); }
+.toast-nueva-solicitud{
+  background: linear-gradient(180deg, #2c3756, #1f2842);
+  border:1.5px solid rgba(241,208,136,0.55);
+  box-shadow: 0 10px 28px rgba(2,4,12,0.65), 0 0 18px rgba(216,170,85,0.25);
+}
+.empty-state, .solicitudes-empty, .host-vacio{ color:#98a3bd; }
+
+/* Carga (loading): pantalla de arranque y botones ocupados, en azul noche + oro */
+#authSplash{ background: radial-gradient(ellipse at 50% 30%, #1d2745 0%, #101728 70%) !important; }
+@keyframes t7-spin{ to{ transform:rotate(360deg); } }
+@keyframes t7-shimmer{ 0%{ background-position:-200% 0; } 100%{ background-position:200% 0; } }
+.loading, .is-loading{ position:relative; pointer-events:none; color:transparent !important; }
+.loading::after, .is-loading::after{
+  content:''; position:absolute; top:50%; left:50%; width:18px; height:18px; margin:-9px 0 0 -9px;
+  border-radius:50%; border:2px solid rgba(241,208,136,0.30); border-top-color:var(--gold-bright);
+  animation: t7-spin .8s linear infinite;
+}
+.skeleton{
+  background: linear-gradient(90deg, #232c47 25%, #2f3a5c 50%, #232c47 75%);
+  background-size:200% 100%; animation: t7-shimmer 1.4s linear infinite; border-radius:10px;
+}
+.ie-loading{ color:var(--gold-bright); }
+
+/* Accesibilidad: sin animaciones si el usuario lo pide */
+@media (prefers-reduced-motion: reduce){
+  *{ transition:none !important; }
+  .loading::after, .is-loading::after, .skeleton{ animation:none; }
+}
