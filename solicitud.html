@@ -221,7 +221,7 @@ button{cursor:pointer}
 </head>
 <body>
 
-<div class="version-tag">v5.1</div>
+<div class="version-tag">v5.2</div>
 <button type="button" class="form-close-x" onclick="cerrarFormularioSolicitud()" aria-label="Cerrar">×</button>
 <div class="wrap">
   <div class="logo-header">
@@ -800,6 +800,10 @@ const firebaseConfig = {
     // reservas son normales; si la fecha tiene show especial, sale el aviso por fecha/turno.
     // v5.1: el selector vuelve a mostrarse para que el cliente pueda elegir "Evento especial".
     document.getElementById('tipoReservaBlockPublico').style.display = 'block';
+    // v5.2: link "solicitud.html?tipo=evento" abre directo en "Evento especial" con la lista de eventos.
+    if(new URLSearchParams(location.search).get('tipo') === 'evento'){
+      setTimeout(() => elegirTipoReservaPublico('evento'), 0);
+    }
   }
 
   function elegirTipoReservaPublico(tipo){
