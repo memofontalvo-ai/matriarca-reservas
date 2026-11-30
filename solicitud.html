@@ -221,7 +221,7 @@ button{cursor:pointer}
 </head>
 <body>
 
-<div class="version-tag">v5.2</div>
+<div class="version-tag">v5.3</div>
 <button type="button" class="form-close-x" onclick="cerrarFormularioSolicitud()" aria-label="Cerrar">×</button>
 <div class="wrap">
   <div class="logo-header">
@@ -751,6 +751,16 @@ const firebaseConfig = {
   // misma lógica en los dos casos, para no duplicar código.
   function aplicarEventoPublico(ev){
     eventoActual = ev;
+    // v5.3: la dirección del navegador queda con el id del evento, para que al copiarla
+    // (y mandarla por redes) lleve directo a ESTE evento.
+    try{
+      const u = new URL(location.href);
+      if(u.searchParams.get('evento') !== ev.id){
+        u.searchParams.delete('tipo');
+        u.searchParams.set('evento', ev.id);
+        history.replaceState(null, '', u.pathname + u.search);
+      }
+    }catch(e){}
     document.getElementById('bannerEventoNombre').textContent = eventoActual.nombre;
     document.getElementById('bannerEventoFecha').textContent = `${eventoActual.fecha} · Entrada ${eventoActual.horaEntrada||''} · ${TURNO_LABEL_EVT[eventoActual.turno]||eventoActual.turno}`;
     document.getElementById('bannerEventoValor').textContent = eventoActual.valorEntrada ? `Valor de entrada: $${Number(eventoActual.valorEntrada).toLocaleString('es-CO')}` : '';
@@ -855,7 +865,7 @@ const firebaseConfig = {
     } else {
       // v5.1: si ya había elegido un evento y vuelve a "Reserva normal", se recarga el
       // formulario limpio para que la fecha y la hora vuelvan a su valor normal.
-      if(eventoActual){ location.reload(); return; }
+      if(eventoActual){ try{ history.replaceState(null, '', location.pathname); }catch(e){} location.reload(); return; }
       parrilla.style.display = 'none';
       eventoActual = null;
       const bloqueFN = document.getElementById('bloqueFecha');
