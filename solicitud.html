@@ -221,7 +221,7 @@ button{cursor:pointer}
 </head>
 <body>
 
-<div class="version-tag">v5.0</div>
+<div class="version-tag">v5.1</div>
 <button type="button" class="form-close-x" onclick="cerrarFormularioSolicitud()" aria-label="Cerrar">×</button>
 <div class="wrap">
   <div class="logo-header">
@@ -261,10 +261,12 @@ button{cursor:pointer}
 
     <div class="sheet-nuevo">
     <div id="bannerEvento" style="display:none; margin:12px 0 18px; padding:14px 16px; border-radius:12px; background:rgba(201,161,90,0.12); border:1px solid var(--gold); text-align:center;">
+      <img id="bannerEventoImg" alt="" style="display:none; width:100%; max-height:240px; object-fit:cover; border-radius:10px; margin-bottom:10px;">
       <div style="font-size:11px; letter-spacing:1px; color:var(--gold-bright); text-transform:uppercase; margin-bottom:3px;">🎤 Reserva para el evento especial</div>
       <div id="bannerEventoNombre" style="font-size:16px; font-weight:700; margin-bottom:2px;"></div>
       <div id="bannerEventoFecha" style="font-size:13px; color:var(--muted);"></div>
       <div id="bannerEventoValor" style="font-size:12.5px; color:var(--muted); margin-top:4px;"></div>
+      <div id="bannerEventoDesc" style="display:none; font-size:13px; color:var(--text); margin-top:8px; line-height:1.45; white-space:pre-line;"></div>
     </div>
 
     <!-- ============ PASO 1 · Tu reserva ============ -->
@@ -752,6 +754,12 @@ const firebaseConfig = {
     document.getElementById('bannerEventoNombre').textContent = eventoActual.nombre;
     document.getElementById('bannerEventoFecha').textContent = `${eventoActual.fecha} · Entrada ${eventoActual.horaEntrada||''} · ${TURNO_LABEL_EVT[eventoActual.turno]||eventoActual.turno}`;
     document.getElementById('bannerEventoValor').textContent = eventoActual.valorEntrada ? `Valor de entrada: $${Number(eventoActual.valorEntrada).toLocaleString('es-CO')}` : '';
+    const bloqueF = document.getElementById('bloqueFecha');
+    if(bloqueF){ bloqueF.classList.remove('modo-evento-sin-elegir'); bloqueF.classList.add('modo-evento'); }
+    const imgEvt = document.getElementById('bannerEventoImg');
+    if(imgEvt){ if(eventoActual.imagen){ imgEvt.src = eventoActual.imagen; imgEvt.style.display = 'block'; } else { imgEvt.style.display = 'none'; } }
+    const descEvt = document.getElementById('bannerEventoDesc');
+    if(descEvt){ descEvt.textContent = eventoActual.descripcion || ''; descEvt.style.display = eventoActual.descripcion ? 'block' : 'none'; }
     document.getElementById('bannerEvento').style.display = 'block';
     document.getElementById('fFecha').value = eventoActual.fecha;
     window._usuarioMovio = true; // v3.37: en eventos la validación corre sola
@@ -774,6 +782,7 @@ const firebaseConfig = {
     if(btnConfirmar) btnConfirmar.textContent = '✓ Continuar con esta reserva';
     const parrilla = document.getElementById('parrillaEventosPublica');
     if(parrilla) parrilla.style.display = 'none';
+    if(window.actualizarResumenPaso1) window.actualizarResumenPaso1(); // v5.1: el resumen de abajo muestra la fecha/hora del evento
   }
 
   if(eventoIdActual){
@@ -789,7 +798,8 @@ const firebaseConfig = {
     // inicio) — se le pregunta qué tipo de reserva quiere hacer.
     // v3.40: el selector "Reserva normal / Evento especial" ya no se muestra. Todas las
     // reservas son normales; si la fecha tiene show especial, sale el aviso por fecha/turno.
-    // document.getElementById('tipoReservaBlockPublico').style.display = 'block';
+    // v5.1: el selector vuelve a mostrarse para que el cliente pueda elegir "Evento especial".
+    document.getElementById('tipoReservaBlockPublico').style.display = 'block';
   }
 
   function elegirTipoReservaPublico(tipo){
@@ -809,6 +819,8 @@ const firebaseConfig = {
       const horaWheelHide = document.getElementById('horaWheelBlockPublico');
       if(horaWheelHide) horaWheelHide.style.display = 'none';
       parrilla.style.display = 'block';
+      const bloqueFE = document.getElementById('bloqueFecha');
+      if(bloqueFE && !eventoActual) bloqueFE.classList.add('modo-evento-sin-elegir');
       if(parrilla.dataset.cargado !== '1'){
         parrilla.dataset.cargado = '1';
         parrilla.innerHTML = '<div style="text-align:center; color:var(--muted); font-size:13px; padding:14px;">Cargando eventos…</div>';
@@ -827,6 +839,7 @@ const firebaseConfig = {
               <div style="flex:1; min-width:0;">
                 <div style="font-weight:700; font-size:14px; color:#fff;">${ev.nombre}</div>
                 <div style="font-size:12px; color:var(--muted);">${ev.fecha} · Entrada ${ev.horaEntrada||'—'}</div>
+                ${ev.valorEntrada ? `<div style="font-size:12px; color:var(--gold-bright);">Valor de entrada: $${Number(ev.valorEntrada).toLocaleString('es-CO')}</div>` : ''}
               </div>
             </div>`).join('');
           window._eventosPublicosCache = activos;
@@ -836,8 +849,13 @@ const firebaseConfig = {
         });
       }
     } else {
+      // v5.1: si ya había elegido un evento y vuelve a "Reserva normal", se recarga el
+      // formulario limpio para que la fecha y la hora vuelvan a su valor normal.
+      if(eventoActual){ location.reload(); return; }
       parrilla.style.display = 'none';
       eventoActual = null;
+      const bloqueFN = document.getElementById('bloqueFecha');
+      if(bloqueFN) bloqueFN.classList.remove('modo-evento-sin-elegir','modo-evento');
       document.getElementById('bannerEvento').style.display = 'none';
       const dateCarousel = document.getElementById('dateCarousel');
       if(dateCarousel) dateCarousel.style.display = 'flex';
@@ -2756,5 +2774,15 @@ body{background:radial-gradient(130% 55% at 50% 0%,#2c3a63 0%,#151c31 58%,#10172
 .publicidad-carrusel{background:#1a2238;border:2px solid var(--gold);box-shadow:0 0 18px 2px rgba(216,170,85,.45),0 10px 24px rgba(3,6,16,.5)}
 .publicidad-dot{background:#3a4768}.publicidad-dot.activo{background:var(--gold-bright)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* v5.1 · selector Reserva normal / Evento especial y parrilla de eventos */
+#bloqueFecha.modo-evento .q,#bloqueFecha.modo-evento-sin-elegir .q,#bloqueFecha.modo-evento-sin-elegir .date-summary{display:none}
+#tipoReservaBlockPublico{margin:6px 0 16px !important}
+#tipoReservaBlockPublico > div:first-child{color:#b4bdd0 !important}
+#tipoReservaBlockPublico button{background:linear-gradient(180deg,var(--t7-btn1),var(--t7-btn2)) !important;border:1px solid rgba(255,255,255,.14) !important;color:#f7f3ea !important;box-shadow:var(--t7-light),var(--t7-drop)}
+#tipoReservaBlockPublico button.activo-tipo{background:linear-gradient(180deg,var(--t7-g1),var(--t7-g2) 55%,var(--t7-g3)) !important;color:var(--t7-ink) !important;border-color:rgba(255,235,180,.6) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 5px rgba(110,72,12,.35),0 6px 14px rgba(3,6,16,.5)}
+#parrillaEventosPublica > div[onclick]{background:linear-gradient(180deg,var(--t7-top),var(--t7-bot)) !important;border:1px solid rgba(241,208,136,.4) !important;box-shadow:var(--t7-light),var(--t7-drop)}
+#parrillaEventosPublica > div[onclick] img{width:72px !important;height:72px !important;border:1px solid rgba(241,208,136,.35)}
+#bannerEvento{background:linear-gradient(180deg,var(--t7-top),var(--t7-bot)) !important;border:1.5px solid rgba(241,208,136,.5) !important;box-shadow:var(--t7-light),0 10px 24px rgba(3,6,16,.5)}
 </style>
 
