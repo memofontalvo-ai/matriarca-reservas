@@ -8,7 +8,7 @@
 <meta http-equiv="Expires" content="0">
 <title>La Matriarca Barranquilla · Reservas</title>
 <link rel="stylesheet" href="app.css?v=6.59">
-<link rel="stylesheet" href="tema-v7.css?v=7.1">
+<link rel="stylesheet" href="tema-v7.css?v=7.3">
 
 <!-- Firebase (Firestore + Auth) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -630,7 +630,7 @@
      version-tag quedara adentro, no se vería en la pantalla de login. Aquí
      afuera, es visible siempre — login o ya adentro de la app — para poder
      confirmar en cualquier momento qué versión quedó publicada. -->
-<div class="version-tag">v7.1</div>
+<div class="version-tag">v7.3</div>
 
 
 <div class="overlay" id="overlay">
@@ -1391,16 +1391,16 @@
           <input type="radio" name="fUsuRol" value="promotor" onchange="toggleUsuarioEventoWrap()">
           <div><strong>Promotor de eventos</strong><span>Queda amarrado a UN evento especial — solo ve y gestiona las solicitudes y reservas de ese evento, nada más.</span></div>
         </label>
+        <div class="field" id="fUsuEventoWrap" style="display:none; margin:-2px 0 12px 0; padding:12px; border:1.5px solid var(--gold); border-radius:12px; background:rgba(223,179,92,.08);">
+          <label>🎤 Evento al que queda asignado</label>
+          <select id="fUsuEvento"><option value="">Elige un evento…</option></select>
+          <div class="modal-sub" style="margin-top:4px;">El promotor solo verá y gestionará las solicitudes y reservas de este evento. Se listan los eventos activos y por realizarse.</div>
+        </div>
         <label class="rol-opcion">
           <input type="radio" name="fUsuRol" value="host" onchange="toggleUsuarioEventoWrap()">
           <div><strong>Host</strong><span>Solo ve la pantalla Host: marca la llegada de las personas de cada reserva confirmada y cuenta los clientes sin reserva. No crea ni edita reservas.</span></div>
         </label>
       </div>
-    </div>
-    <div class="field" id="fUsuEventoWrap" style="display:none;">
-      <label>Evento al que queda asignado</label>
-      <select id="fUsuEvento"><option value="">Elige un evento…</option></select>
-      <div class="modal-sub" style="margin-top:4px;">Solo se listan los eventos activos y todavía por realizarse.</div>
     </div>
     <div class="field" id="fUsuSonidoWrap">
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:400;">

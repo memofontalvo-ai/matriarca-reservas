@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.65'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.66'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -795,6 +795,10 @@ function abrirModalEditarUsuario(uid){
   document.getElementById('fUsuEventoWrap').style.display = esPromotorEdit ? 'block' : 'none';
   if(esPromotorEdit) poblarSelectorUsuarioEvento(u.eventoAsignado ? u.eventoAsignado.id : '');
   document.getElementById('overlayUsuario').classList.add('open');
+  // v6.66 — si es promotor y aún no tiene evento, se lleva la vista al selector para que lo elija.
+  if(esPromotorEdit && !u.eventoAsignado){
+    setTimeout(() => { try{ document.getElementById('fUsuEventoWrap').scrollIntoView({block:'center'}); }catch(e){} }, 80);
+  }
 }
 function cerrarModalUsuario(){
   document.getElementById('overlayUsuario').classList.remove('open');
@@ -804,7 +808,11 @@ function toggleUsuarioEventoWrap(){
   const radioMarcado = document.querySelector('input[name="fUsuRol"]:checked');
   const esPromotor = radioMarcado && radioMarcado.value === 'promotor';
   document.getElementById('fUsuEventoWrap').style.display = esPromotor ? 'block' : 'none';
-  if(esPromotor) poblarSelectorUsuarioEvento();
+  if(esPromotor){
+    poblarSelectorUsuarioEvento();
+    // v6.66 — el selector de evento queda justo debajo de "Promotor de eventos"; se lleva la vista hasta ahí.
+    try{ document.getElementById('fUsuEventoWrap').scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){}
+  }
 }
 function poblarSelectorUsuarioEvento(seleccionActual){
   const sel = document.getElementById('fUsuEvento');
@@ -2074,12 +2082,14 @@ function cargarUsuariosConfig(){
         <div>
           <div style="font-weight:700; font-size:13.5px;">${escapeHtml(u.iniciales||'')} — ${escapeHtml(u.nombre||'')} <span class="rol-badge rol-badge-${rol}">${nombreRol(rol)}</span></div>
           <div style="font-size:12px; color:var(--text-dim);">Usuario: ${escapeHtml(u.usuario||'')}${u.activo===false?' · desactivado':''}</div>
+          ${rol==='promotor' ? (u.eventoAsignado ? `<div style="font-size:12px; color:var(--gold-bright); margin-top:2px;">🎤 Evento: ${escapeHtml(u.eventoAsignado.nombre||'')} — ${escapeHtml(u.eventoAsignado.fecha||'')}</div>` : `<div style="font-size:12px; color:#e8a33d; margin-top:2px;">⚠ Sin evento asignado — toca Editar y elige uno</div>`) : ''}
         </div>
         <div style="display:flex; flex-direction:column; gap:6px; align-items:stretch;">
           <select onchange='cambiarRolUsuario(${JSON.stringify(u.id)}, this.value)' style="font-size:11px; padding:5px 6px; border-radius:8px; border:1px solid var(--border); background:var(--panel-alt); color:var(--text);">
             <option value="consulta" ${rol==='consulta'?'selected':''}>Consulta</option>
             <option value="operativo" ${rol==='operativo'?'selected':''}>Operativo</option>
             <option value="host" ${rol==='host'?'selected':''}>Host</option>
+            ${rol==='promotor'?'<option value="promotor" selected>Promotor de eventos</option>':''}
             <option value="admin" ${rol==='admin'?'selected':''}>Administrador</option>
           </select>
           <button class="btn-config-restaurar" onclick='abrirModalEditarUsuario(${JSON.stringify(u.id)})'>✎ Editar</button>
