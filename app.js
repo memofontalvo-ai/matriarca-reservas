@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.66'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.67'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -449,7 +449,7 @@ function revisarBootstrapPrimerUsuario(){
 // ===== NIVELES DE ACCESO =====
 // Aplica lo que cada nivel puede ver/tocar, apenas se sabe quién inició
 // sesión. "admin" ve todo tal cual siempre existió. "operativo" pierde la
-// pestaña Config (y con ella crear usuarios, mensajes, zona de peligro) y
+// pestaña Config (y con ella crear usuarios, mensajes) y
 // también pierde Salones, que ahora es exclusivo del administrador.
 // "consulta" además pierde el botón de Nueva reserva, y queda en modo
 // solo-lectura sobre las reservas (ver detalle, no editar/borrar/enviar).
@@ -8318,7 +8318,7 @@ function irASalones(){
 }
 
 // ===== ACORDEÓN DE CONFIG =====
-// Cada sección (Mensajes, Carrusel, Usuarios, Zona de peligro) empieza
+// Cada sección (Mensajes, Carrusel, Usuarios, etc.) empieza
 // colapsada. Al tocar un encabezado se abre solo esa sección y se cierran
 // las demás, para no tener que ver el "reguero" completo de una vez —
 // se entra directo a la que se necesita.
@@ -8328,7 +8328,7 @@ function toggleConfigGrupo(id){
   const yaAbierto = contenido.style.display !== 'none';
   if(id === 'grupoInformesAdmin' && !yaAbierto) poblarSelectorInformeResponsable();
   if(id === 'grupoFranjas' && !yaAbierto){ try{ actualizarResumenFranjasSinAsignar(); }catch(e){ console.warn(e); } }
-  ['grupoMensajes', 'grupoHorarios', 'grupoCarrusel', 'grupoEventos', 'grupoUsuarios', 'grupoBackup', 'grupoFranjas', 'grupoInformesAdmin', 'grupoClientes', 'grupoBajaDatos', 'grupoPeligro'].forEach(otroId => {
+  ['grupoMensajes', 'grupoHorarios', 'grupoCarrusel', 'grupoEventos', 'grupoUsuarios', 'grupoBackup', 'grupoFranjas', 'grupoInformesAdmin', 'grupoClientes', 'grupoBajaDatos'].forEach(otroId => {
     const otroContenido = document.getElementById(otroId);
     const otroChevron = document.getElementById('chevron_' + otroId);
     if(otroContenido) otroContenido.style.display = 'none';
@@ -10316,41 +10316,6 @@ function restaurarBackup(){
   };
   lector.readAsText(archivo);
 }
-
-function resetearTodasLasReservas(){
-  const escrito = prompt('Esto borra TODAS las reservas de TODOS los días, sin excepción, y no se puede deshacer.\n\nPara confirmar, escribe la palabra BORRAR (en mayúsculas) y toca Aceptar:');
-  if(escrito !== 'BORRAR'){
-    if(escrito !== null) alert('No coincide con "BORRAR" — no se borró nada.');
-    return;
-  }
-  reservasRef.get().then(snap => {
-    if(snap.empty){
-      alert('La base de datos de reservas ya está vacía.');
-      return;
-    }
-    // Firestore permite máximo 500 operaciones por lote, así que dividimos
-    // en grupos de 450 por seguridad si hubiera muchísimas reservas.
-    const docs = snap.docs;
-    const grupos = [];
-    for(let i=0; i<docs.length; i+=450) grupos.push(docs.slice(i, i+450));
-    let promesa = Promise.resolve();
-    grupos.forEach(grupo => {
-      promesa = promesa.then(() => {
-        const batch = db.batch();
-        grupo.forEach(d => batch.delete(d.ref));
-        return batch.commit();
-      });
-    });
-    return promesa;
-  }).then(() => {
-    alert('Listo — se borraron todas las reservas. La base de datos de reservas quedó en cero.');
-  }).catch(err => {
-    console.error('Error al resetear reservas:', err);
-    alert('No se pudo completar el borrado. Revisa tu conexión e intenta de nuevo.');
-  });
-}
-
-
 
 document.getElementById('overlay').addEventListener('click', e=>{
   if(e.target.id==='overlay') cerrarModal();
