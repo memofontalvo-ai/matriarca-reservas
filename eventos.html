@@ -23,13 +23,13 @@ body{margin:0; background:var(--bg); color:var(--text); font-family:-apple-syste
   padding:0; margin-bottom:14px; cursor:pointer; overflow:hidden;
 }
 .evento-card:active{background:var(--panel-raised);}
-.evento-card-img{width:100%; height:160px; object-fit:cover; display:block;}
+.evento-card-img{width:100%; height:auto; display:block; background:#0e1424;}
 .evento-card-body{padding:16px;}
 .evento-nombre{font-size:17px; font-weight:700; margin-bottom:4px;}
 .evento-fecha{font-size:13px; color:var(--gold-bright); font-weight:600;}
 .evento-valor{font-size:12.5px; color:var(--text-muted); margin-top:4px;}
 .vacio{text-align:center; color:var(--text-muted); font-size:14px; padding:40px 20px;}
-.detalle-imagen{width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin-bottom:14px;}
+.detalle-imagen{display:block; width:100%; height:auto; max-height:46vh; object-fit:contain; margin:0 auto 14px; border-radius:12px; background:#0e1424;}
 .detalle-overlay{
   position:fixed; inset:0; background:rgba(0,0,0,.6); display:none;
   align-items:flex-end; justify-content:center; z-index:500;
@@ -38,8 +38,11 @@ body{margin:0; background:var(--bg); color:var(--text); font-family:-apple-syste
 .detalle-panel{
   background:var(--panel); width:100%; max-width:520px; border-radius:18px 18px 0 0;
   padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  max-height:92vh; overflow-y:auto;
 }
-.detalle-cerrar{float:right; background:none; border:none; color:var(--text-muted); font-size:20px;}
+.detalle-cerrar{float:right; background:none; border:none; color:var(--text-muted); font-size:22px; width:44px; height:44px; margin:-10px -10px 0 8px; cursor:pointer;}
+.evento-ver{margin-top:10px; font-size:13px; font-weight:700; color:var(--gold-bright);}
+.volver-inicio{display:block; text-align:center; margin:18px 0 0; color:var(--text-muted); font-size:14px; text-decoration:underline;}
 .detalle-nombre{font-size:20px; font-weight:700; margin-bottom:6px;}
 .detalle-fecha{color:var(--gold-bright); font-weight:600; font-size:14px; margin-bottom:10px;}
 .detalle-desc{font-size:14.5px; color:var(--text); line-height:1.5; margin-bottom:10px;}
@@ -76,7 +79,7 @@ body{background:radial-gradient(130% 45% at 50% 0%,#2c3a63 0%,#151c31 60%,#10172
 <meta name="theme-color" content="#131A2C">
 </head>
 <body>
-<div class="version-tag">v2.0</div>
+<div class="version-tag">v2.1</div>
 <div class="wrap">
   <div class="logo-header">
     <div class="marca">La Matriarca</div>
@@ -87,9 +90,9 @@ body{background:radial-gradient(130% 45% at 50% 0%,#2c3a63 0%,#151c31 60%,#10172
   <div id="listaEventosPublica"></div>
 </div>
 
-<div class="detalle-overlay" id="detalleOverlay">
+<div class="detalle-overlay" id="detalleOverlay" onclick="if(event.target===this)cerrarDetalle()">
   <div class="detalle-panel">
-    <button class="detalle-cerrar" onclick="cerrarDetalle()">✕</button>
+    <button class="detalle-cerrar" onclick="cerrarDetalle()" aria-label="Cerrar">✕</button>
     <img class="detalle-imagen" id="detalleImagen" style="display:none;">
     <div class="detalle-nombre" id="detalleNombre"></div>
     <div class="detalle-fecha" id="detalleFecha"></div>
@@ -143,14 +146,15 @@ db.collection('eventos').get().then(snap => {
     return;
   }
   el.innerHTML = eventosPublicos.map(ev => `
-    <div class="evento-card" onclick="abrirDetalle(${JSON.stringify(ev.id)})">
+    <div class="evento-card" onclick='abrirDetalle(${JSON.stringify(ev.id)})'>
       ${ev.imagen ? `<img class="evento-card-img" src="${ev.imagen}">` : ''}
       <div class="evento-card-body">
         <div class="evento-nombre">${ev.nombre}</div>
         <div class="evento-fecha">${formatearFechaLarga(ev.fecha)}${ev.horaEntrada?` · Entrada ${ev.horaEntrada}`:''}</div>
         ${ev.valorEntrada ? `<div class="evento-valor">Valor de entrada: $${Number(ev.valorEntrada).toLocaleString('es-CO')}</div>` : ''}
+        <div class="evento-ver">Ver detalles y reservar ›</div>
       </div>
-    </div>`).join('');
+    </div>`).join('') + '<a class="volver-inicio" href="index.html">← Volver al inicio</a>';
 }).catch(err => {
   console.error('Error cargando eventos:', err);
   document.getElementById('listaEventosPublica').innerHTML = '<div class="vacio">No se pudieron cargar los eventos. Intenta de nuevo más tarde.</div>';
@@ -172,7 +176,11 @@ function abrirDetalle(id){
 }
 function cerrarDetalle(){
   document.getElementById('detalleOverlay').classList.remove('open');
+  // Si venían con ?evento=xxx, se quita de la dirección para que la lista
+  // quede como una pantalla normal desde donde se puede elegir cualquier evento.
+  try{ if(new URLSearchParams(location.search).get('evento')) history.replaceState(null, '', location.pathname); }catch(e){}
 }
+document.addEventListener('keydown', e => { if(e.key === 'Escape') cerrarDetalle(); });
 
 // Si llegan con ?evento=xxx directo (ej: link específico compartido), abre
 // el detalle de una vez en cuanto cargue la lista.
