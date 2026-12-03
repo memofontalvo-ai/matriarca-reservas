@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.67'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.68'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -1741,6 +1741,20 @@ function actualizarAvisoEventoNormalTelefono(){
   el.style.display = 'block';
 }
 
+// Si se eligió "Evento especial" pero todavía no se toca ningún evento,
+// se esconde el celular (y el botón de confirmar) — el celular solo
+// aparece cuando ya hay un evento elegido. En reserva normal, al editar
+// una reserva o con un promotor (evento fijo) no aplica y todo se ve igual.
+function actualizarCelularSegunEvento(){
+  const form = document.getElementById('formCompletoBlock');
+  if(!form) return;
+  const tipoBlock = document.getElementById('tipoReservaBlock');
+  const selectorVisible = !!(tipoBlock && tipoBlock.style.display !== 'none');
+  const sinEvento = selectorVisible && !editandoId && tipoReservaActual === 'evento'
+    && !eventoSeleccionadoParaReserva && !hayEventoConFechaFija();
+  form.classList.toggle('evt-sin-elegir', sinEvento);
+}
+
 function elegirTipoReserva(tipo){
   tipoReservaActual = tipo;  const btnN = document.getElementById('btnTipoNormal');
   const btnE = document.getElementById('btnTipoEvento');
@@ -1777,6 +1791,7 @@ function elegirTipoReserva(tipo){
     document.getElementById('fechaReservaEditBlock').style.display = 'block';
   }
   actualizarAvisoEventoNormalTelefono();
+  actualizarCelularSegunEvento();
 }
 
 function cargarEventosActivosParaSelector(){
@@ -1881,6 +1896,7 @@ function elegirEventoTelefono(id){
     document.getElementById('fCoverValor').value = Number(ev.valorEntrada).toLocaleString('es-CO');
     toggleCoverFields();
   }
+  actualizarCelularSegunEvento();
 }
 
 // Por si el staff se equivocó de evento y quiere volver a ver la
@@ -1894,6 +1910,7 @@ function cambiarEventoSeleccionado(){
   document.getElementById('parrillaEventosTelefono').style.display = 'flex';
   document.getElementById('eventoFechaFijaResumen').style.display = 'none';
   renderParrillaEventosTelefono();
+  actualizarCelularSegunEvento();
 }
 
 // ===== CARRUSEL DE EVENTOS (página pública reservasbq.com) =====
@@ -8826,6 +8843,7 @@ function abrirModal(id, mesaId){
     whatsappBlock.style.display = 'none';
     formCompletoBlock.style.display = 'block';
     document.getElementById('tipoReservaBlock').style.display = 'none';
+    actualizarCelularSegunEvento();
     document.getElementById('modalTitle').textContent = r.estado==='mensaje_enviado' ? 'Solicitud: mensaje enviado' : 'Editar reserva';
     document.getElementById('modalSub').textContent = r.turno
       ? `${r.turno.charAt(0).toUpperCase()+r.turno.slice(1)} · ${r.fecha}`
@@ -9034,6 +9052,7 @@ function abrirModal(id, mesaId){
       // se oculta la rueda de hora para que no se pueda mover y se deja el
       // campo de hora ya cargado con la hora de entrada del evento.
       document.getElementById('horaWheelBlock').style.display = 'none';
+      actualizarCelularSegunEvento();
     } else {
       document.getElementById('tipoReservaBlock').style.display = 'block';
       elegirTipoReserva('normal');
