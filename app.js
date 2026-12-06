@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.68'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.69'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -5018,12 +5018,51 @@ function renderResumenTurnoHTML(rsTodas){
     ...(reservasSinCover.length > 0 ? [{icono:'alerta', color:'rojo', label:'⚠ Sin cover marcado (revisar)', count:reservasSinCover.length, pax:paxSinCover+' pax'}] : []),
   ].map(filaRddHtml).join('');
 
+  // ===== Estado de las reservas del día (para ver capacidad) =====
+  // Total = confirmadas + por confirmar. "Por confirmar" = proceso
+  // comercial + pendientes (las dos que aparecen en la lista de Por día).
+  // Las solicitudes que todavía viven en la pantalla Solicitudes
+  // (en proceso, mensaje enviado, por aprobar) se muestran aparte como
+  // dato informativo y NO suman al total. Las canceladas y la lista de
+  // espera no ocupan cupo y quedan fuera. Respeta el turno elegido arriba.
+  const sumPaxEst = arr => arr.reduce((a,r)=>a+Number(r.pax||0),0);
+  const delDiaEst = reservas.filter(r => r.fecha===iso && reservaCoincideConTurnoActivo(r, turnoActivo));
+  const confEst = delDiaEst.filter(r => r.estado==='confirmada');
+  const comercialEst = delDiaEst.filter(r => r.estado==='proceso_comercial');
+  const pendienteEst = delDiaEst.filter(r => r.estado==='pendiente');
+  const porGestionarEst = delDiaEst.filter(r => ['solicitud','mensaje_enviado','pendiente_aprobacion'].includes(r.estado));
+  const totalEstCount = confEst.length + comercialEst.length + pendienteEst.length;
+  const totalEstPax = sumPaxEst(confEst) + sumPaxEst(comercialEst) + sumPaxEst(pendienteEst);
+  const filasEstado = [
+    {icono:'documento', color:'blue', label:'Total reservas<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">confirmadas + por confirmar</div>', count:totalEstCount, pax:totalEstPax},
+    {icono:'check', color:'ok', label:'Confirmadas', count:confEst.length, pax:sumPaxEst(confEst)},
+    {icono:'reloj', color:'amber', label:'En proceso comercial<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">por confirmar</div>', count:comercialEst.length, pax:sumPaxEst(comercialEst)},
+    {icono:'subir', color:'blue', label:'Pendientes<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">por confirmar</div>', count:pendienteEst.length, pax:sumPaxEst(pendienteEst)},
+    {icono:'sobre', color:'neutro', label:'Por gestionar en Solicitudes<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">aún no suman al total de arriba</div>', count:porGestionarEst.length, pax:sumPaxEst(porGestionarEst)},
+  ];
+  // Capacidad del turno (o de todo el día) según el horario configurado.
+  // No se muestra para Cena 1 / Cena 2, que no tienen capacidad propia.
+  if(['todos','desayuno','almuerzo','cena'].includes(turnoActivo)){
+    const grupoCap = HORARIOS[grupoDeFecha(fechaActual)];
+    const turnosCap = turnoActivo === 'todos' ? ['desayuno','almuerzo','cena'] : [turnoActivo];
+    const capTotal = turnosCap.reduce((a,tk) => a + ((grupoCap && grupoCap[tk] && grupoCap[tk].activo) ? Number(grupoCap[tk].cap||0) : 0), 0);
+    if(capTotal > 0){
+      const pctConf = Math.round(sumPaxEst(confEst)/capTotal*100);
+      const pctTotal = Math.round(totalEstPax/capTotal*100);
+      filasEstado.push({icono:'mesa', color:'neutro', label:`Cupo libre<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">de ${capTotal} pax · confirmado ${pctConf}% · con por confirmar ${pctTotal}%</div>`, count:'—', pax:Math.max(0, capTotal - totalEstPax)});
+    }
+  }
+
   return {
     top: resumenDiaHtml,
     bottom: renderResumenDiaV2({
       fechaObj: fechaActual,
-      unidadSingular: 'Reserva',
-      unidadPlural: 'Reservas',
+      unidadSingular: 'Confirmada',
+      unidadPlural: 'Confirmadas',
+      panelTitulo: `Estado de las reservas · ${turnoLabelResumen}`,
+      colLabel1: 'Reservas',
+      colLabel2: 'Personas',
+      filas: filasEstado,
       totalCount: totalReservas,
       totalPax,
       mesaGeneral: {count:generalReservas.length, pax:generalPax},
