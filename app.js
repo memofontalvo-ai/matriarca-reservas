@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.70'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.71'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -4729,9 +4729,14 @@ function renderLista(){
   const canceladasLista = reservasDelTurno().filter(r => r.estado === 'cancelada')
     .sort((a,b) => (horaCancelacionReserva(b)||'').localeCompare(horaCancelacionReserva(a)||''));
   const canceladasListaPax = canceladasLista.reduce((a,r)=>a+Number(r.pax||0),0);
-  const canceladasHtml = canceladasLista.length === 0 ? '' :
+  // Canceladas del mismo día que quedan en OTROS turnos (por el filtro activo):
+  // se avisa para que el contador del Resumen coincida con lo que se ve.
+  const canceladasOtrosTurnos = reservas.filter(r => r.fecha===fechaISO(fechaActual) && r.estado==='cancelada').length - canceladasLista.length;
+  const avisoOtrosTurnosHtml = canceladasOtrosTurnos > 0
+    ? `<div class="canceladas-titulo" style="margin-top:${canceladasLista.length?'10px':'18px'}"><span>${canceladasLista.length?'Además hay':'Hay'} ${canceladasOtrosTurnos} cancelada${canceladasOtrosTurnos===1?'':'s'} en otros turnos de este día — toca "Todos" arriba para verlas.</span></div>` : '';
+  const canceladasHtml = (canceladasLista.length === 0 ? '' :
     `<div class="canceladas-titulo">🚫 Canceladas · ${canceladasLista.length} reserva${canceladasLista.length===1?'':'s'} · ${canceladasListaPax} pax<span>no cuentan en los totales del día</span></div>`
-    + canceladasLista.map(r=>tarjetaReservaHTML(r, false)).join('');
+    + canceladasLista.map(r=>tarjetaReservaHTML(r, false)).join('')) + avisoOtrosTurnosHtml;
   const rs = reservasDelTurno().filter(r => r.estado !== 'cancelada').sort((a,b) => {
     const claveA = a.ultimaEdicionEn || a.horaSolicitud || '';
     const claveB = b.ultimaEdicionEn || b.horaSolicitud || '';
