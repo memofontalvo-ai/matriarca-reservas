@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.69'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.70'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -4723,9 +4723,15 @@ function renderLista(){
   // del sistema, igual sube cerca del tope en vez de irse hasta el final.
   // Solo si ninguna de las dos existe se cae al último respaldo: la hora
   // de la mesa.
-  // Las canceladas ya no se muestran como tarjeta en este módulo — si el
-  // staff necesita revisar una cancelación, eso vive en Resumen/informes,
-  // no aquí en la lista del día a día.
+  // Las canceladas NO cuentan en los totales ni en la lista principal, pero
+  // sí se muestran al final como tarjetas (más recientes primero), para
+  // poder ver cuáles se cancelaron y a qué hora (v7.7).
+  const canceladasLista = reservasDelTurno().filter(r => r.estado === 'cancelada')
+    .sort((a,b) => (horaCancelacionReserva(b)||'').localeCompare(horaCancelacionReserva(a)||''));
+  const canceladasListaPax = canceladasLista.reduce((a,r)=>a+Number(r.pax||0),0);
+  const canceladasHtml = canceladasLista.length === 0 ? '' :
+    `<div class="canceladas-titulo">🚫 Canceladas · ${canceladasLista.length} reserva${canceladasLista.length===1?'':'s'} · ${canceladasListaPax} pax<span>no cuentan en los totales del día</span></div>`
+    + canceladasLista.map(r=>tarjetaReservaHTML(r, false)).join('');
   const rs = reservasDelTurno().filter(r => r.estado !== 'cancelada').sort((a,b) => {
     const claveA = a.ultimaEdicionEn || a.horaSolicitud || '';
     const claveB = b.ultimaEdicionEn || b.horaSolicitud || '';
@@ -4770,13 +4776,30 @@ function renderLista(){
     if(otrosTurnos.length){
       const nombresTurnos = otrosTurnos.map(t => nombresTurno[t]||t).join(' y ');
       const resumenPartes = renderResumenTurnoHTML(rsTodas);
-      el.innerHTML = avisoBloqueoHtml + resumenPartes.top + `<div class="empty-state">No hay reservas en ${nombresTurno[turnoActivo]||turnoActivo} para este día.<br>Este día sí tiene reservas en <b>${nombresTurnos}</b> — toca ese turno arriba para verlas.</div>` + resumenPartes.bottom;
+      el.innerHTML = avisoBloqueoHtml + resumenPartes.top + `<div class="empty-state">No hay reservas en ${nombresTurno[turnoActivo]||turnoActivo} para este día.<br>Este día sí tiene reservas en <b>${nombresTurnos}</b> — toca ese turno arriba para verlas.</div>` + canceladasHtml + resumenPartes.bottom;
     } else {
       const resumenPartes2 = renderResumenTurnoHTML(rsTodas);
-      el.innerHTML = avisoBloqueoHtml + resumenPartes2.top + `<div class="empty-state">No hay reservas para este turno todavía.<br>Toca "+ Nueva reserva" para crear una.</div>` + resumenPartes2.bottom;
+      el.innerHTML = avisoBloqueoHtml + resumenPartes2.top + `<div class="empty-state">No hay reservas para este turno todavía.<br>Toca "+ Nueva reserva" para crear una.</div>` + canceladasHtml + resumenPartes2.bottom;
     }
     return;
   }
+// Hora en que se canceló una reserva. Desde v7.7 se guarda en "canceladaEn";
+// las que cancela el cliente desde el link ya guardaban "ultimaEdicionEn";
+// las canceladas antes de esta versión por el staff no tienen la hora.
+function horaCancelacionReserva(r){
+  if(r.canceladaEn) return r.canceladaEn;
+  if(String(r.motivoCancelacion||'').startsWith('Cancelada por el cliente') && r.ultimaEdicionEn) return r.ultimaEdicionEn;
+  return '';
+}
+function textoHoraCancelacion(r){
+  const t = horaCancelacionReserva(r);
+  if(t){
+    return `el ${formatearFechaHoraAprobacion(t)}` + (r.canceladaPorIniciales ? ` · ✎ ${escapeHtml(r.canceladaPorIniciales)}` : '');
+  }
+  if(r.vencidaAutomaticamente) return '(venció automáticamente al pasar la fecha)';
+  return '(hora no registrada — cancelada antes de que el sistema la guardara)';
+}
+
 function tarjetaReservaHTML(r, mostrarFecha){
   const mesaTxt = r.mesa ? mesaLabelCorto(r.mesa) : '—';
   const salonVipNombre = esSalonVipEspecial(r.mesa);
@@ -4814,6 +4837,7 @@ function tarjetaReservaHTML(r, mostrarFecha){
       ${r.ultimaEdicionEn?`<span title="Fecha y hora en que se aprobó esta reserva">✓ Aprobada: ${formatearFechaHoraAprobacion(r.ultimaEdicionEn)}</span>`:''}
       ${r.ultimoEditorIniciales?`<span title="Última vez editada por ${escapeHtml(r.ultimoEditorNombre||'')}">✎ ${escapeHtml(r.ultimoEditorIniciales)}</span>`:''}
     </div>` : ''}
+    ${r.estado==='cancelada'?`<div class="cancelada-hint">🚫 Cancelada ${textoHoraCancelacion(r)}${r.motivoCancelacion?` — ${escapeHtml(r.motivoCancelacion)}`:''}</div>`:''}
     ${r.estado==='solicitud'?`<div class="solicitud-hint">⚠ Sin mesa asignada — revisar y gestionar${r.obs?': '+escapeHtml(r.obs):''}</div>`:''}
     ${r.estado==='pendiente_aprobacion'?`<div class="aprobacion-hint">📤 Enviada al cliente, esperando que la apruebe</div>`:''}
     ${r.estado==='lista_espera'?`<div class="solicitud-hint">🕒 En lista de espera — avísale si se libera cupo${r.obs?': '+escapeHtml(r.obs):''}</div>`:''}
@@ -4824,7 +4848,7 @@ function tarjetaReservaHTML(r, mostrarFecha){
   const cardsHtml = rs.map(r=>tarjetaReservaHTML(r, false)).join('');
 
   const resumenPartes3 = renderResumenTurnoHTML(rsTodas);
-  el.innerHTML = avisoBloqueoHtml + resumenPartes3.top + cardsHtml + resumenPartes3.bottom;
+  el.innerHTML = avisoBloqueoHtml + resumenPartes3.top + cardsHtml + canceladasHtml + resumenPartes3.bottom;
 }
 
 function renderResumenTurnoHTML(rsTodas){
@@ -5031,6 +5055,7 @@ function renderResumenTurnoHTML(rsTodas){
   const comercialEst = delDiaEst.filter(r => r.estado==='proceso_comercial');
   const pendienteEst = delDiaEst.filter(r => r.estado==='pendiente');
   const porGestionarEst = delDiaEst.filter(r => ['solicitud','mensaje_enviado','pendiente_aprobacion'].includes(r.estado));
+  const canceladasEst = delDiaEst.filter(r => r.estado==='cancelada');
   const totalEstCount = confEst.length + comercialEst.length + pendienteEst.length;
   const totalEstPax = sumPaxEst(confEst) + sumPaxEst(comercialEst) + sumPaxEst(pendienteEst);
   const filasEstado = [
@@ -5039,6 +5064,7 @@ function renderResumenTurnoHTML(rsTodas){
     {icono:'reloj', color:'amber', label:'En proceso comercial<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">por confirmar</div>', count:comercialEst.length, pax:sumPaxEst(comercialEst)},
     {icono:'subir', color:'blue', label:'Pendientes<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">por confirmar</div>', count:pendienteEst.length, pax:sumPaxEst(pendienteEst)},
     {icono:'sobre', color:'neutro', label:'Por gestionar en Solicitudes<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">aún no suman al total de arriba</div>', count:porGestionarEst.length, pax:sumPaxEst(porGestionarEst)},
+    {icono:'alerta', color:'rojo', label:'Canceladas<div style="font-size:10.5px; color:var(--text-dim); font-weight:400; margin-top:2px;">no suman al total · tarjetas al final de la lista</div>', count:canceladasEst.length, pax:sumPaxEst(canceladasEst)},
   ];
   // Capacidad del turno (o de todo el día) según el horario configurado.
   // No se muestra para Cena 1 / Cena 2, que no tienen capacidad propia.
@@ -5180,7 +5206,8 @@ function vencerSolicitudesAtrasadas(){
         estado: 'cancelada',
         motivoCancelacion: 'Vencida automáticamente: la fecha de la reserva ya pasó sin ser gestionada.',
         vencidaAutomaticamente: true,
-        fueAprobadaAntesDeCancelar: false
+        fueAprobadaAntesDeCancelar: false,
+        canceladaEn: new Date().toISOString()
       }).catch(err => console.error('No se pudo vencer automáticamente la reserva', r.id, err));
     }
   });
@@ -9839,14 +9866,22 @@ function guardarReserva(){
     data.motivoCancelacion = document.getElementById('fMotivoCancelacion').value.trim();
     if(reservaAnterior && reservaAnterior.estado === 'cancelada'){
       data.fueAprobadaAntesDeCancelar = !!reservaAnterior.fueAprobadaAntesDeCancelar;
-    } else if(reservaAnterior){
-      data.fueAprobadaAntesDeCancelar = ['confirmada','pendiente','walkin'].includes(reservaAnterior.estado);
+      // Ya venía cancelada: se conserva la hora original (no se pisa al editar el motivo).
+      if(reservaAnterior.canceladaEn){
+        data.canceladaEn = reservaAnterior.canceladaEn;
+        data.canceladaPorIniciales = reservaAnterior.canceladaPorIniciales || '';
+      }
     } else {
-      data.fueAprobadaAntesDeCancelar = false;
+      data.fueAprobadaAntesDeCancelar = reservaAnterior ? ['confirmada','pendiente','walkin'].includes(reservaAnterior.estado) : false;
+      // Se cancela justo ahora: se guarda cuándo y quién.
+      data.canceladaEn = new Date().toISOString();
+      data.canceladaPorIniciales = usuarioActual ? (usuarioActual.iniciales || '') : '';
     }
   } else {
     data.motivoCancelacion = '';
     data.fueAprobadaAntesDeCancelar = false;
+    data.canceladaEn = '';
+    data.canceladaPorIniciales = '';
   }
   // Si el bloque de "Fecha de solicitud" está visible, guardamos lo que
   // el staff haya puesto ahí (permite corregir a mano registros viejos
