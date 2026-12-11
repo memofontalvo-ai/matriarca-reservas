@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.71'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.72'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -174,13 +174,15 @@ function normalizarTelefono(celularCompleto){
 function buscarReservaDuplicada(fecha, turno, celularCompleto, excludeId){
   const telNuevo = normalizarTelefono(celularCompleto);
   if(!telNuevo || !fecha || !turno) return null;
-  return reservas.find(r =>
+  const dupEncontrada = reservas.find(r =>
     r.id !== excludeId &&
     r.estado !== 'cancelada' &&
     r.fecha === fecha &&
     r.turno === turno &&
     normalizarTelefono(r.celular) === telNuevo
   ) || null;
+  window.__dupReservaId = dupEncontrada ? dupEncontrada.id : null;
+  return dupEncontrada;
 }
 function mensajeReservaDuplicada(r){
   return `⚠️ Este cliente ya tiene una reserva registrada para la fecha y hora seleccionadas. Por favor, verifique la reserva existente o cambie la fecha o la hora para continuar.\n\n${r.nombre||'(sin nombre)'} · ${r.hora||'sin hora'} · ${r.pax||'?'} personas · ${estadoLabel(r.estado)} · Canal: ${r.canal||'—'}`;
@@ -2803,7 +2805,19 @@ function bloquearFormularioTelefonoPorDuplicado(mensaje){
   const bloque = document.getElementById('bloqueDatosPostCelular');
   const aviso = document.getElementById('avisoReservaDuplicadaModal');
   if(bloque) bloque.style.display = 'none';
-  if(aviso){ aviso.textContent = mensaje; aviso.style.display = 'block'; }
+  if(aviso){ aviso.textContent = mensaje; aviso.style.display = 'block'; agregarBotonAbrirDuplicado(aviso); }
+}
+// Botón en el aviso de duplicado: abre la reserva que ya existe (aunque esté
+// "Por aprobar" y no salga en la lista del día) para poder revisarla, aprobarla
+// o cancelarla. Se guarda el id en window.__dupReservaId al buscar el duplicado.
+function agregarBotonAbrirDuplicado(aviso){
+  if(!aviso || !window.__dupReservaId) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '📂 Abrir esa reserva';
+  b.style.cssText = 'display:block; margin-top:8px; padding:8px 12px; border-radius:8px; border:1px solid var(--gold,#d9a84e); background:transparent; color:var(--gold,#d9a84e); font-weight:700; font-size:13px;';
+  b.onclick = function(){ const id = window.__dupReservaId; cerrarModal(); setTimeout(()=>abrirModal(id), 150); };
+  aviso.appendChild(b);
 }
 function desbloquearFormularioTelefonoPorDuplicado(){
   const bloque = document.getElementById('bloqueDatosPostCelular');
@@ -2866,7 +2880,7 @@ function validarDuplicadoYDesbloquearTelefono(){
   const dup = buscarReservaDuplicada(fecha, turno, `+${celularCod} ${celularLocal}`, editandoId);
   const aviso = document.getElementById('avisoReservaDuplicadaModal');
   if(dup){
-    if(aviso){ aviso.textContent = mensajeReservaDuplicada(dup); aviso.style.display = 'block'; }
+    if(aviso){ aviso.textContent = mensajeReservaDuplicada(dup); aviso.style.display = 'block'; agregarBotonAbrirDuplicado(aviso); }
     const btn = document.getElementById('btnConfirmarHoraTelefono');
     if(btn){ btn.classList.remove('confirmada'); btn.textContent = '✓ Confirmar hora seleccionada'; }
     return;
