@@ -221,7 +221,7 @@ button{cursor:pointer}
 </head>
 <body>
 
-<div class="version-tag">v5.4</div>
+<div class="version-tag">v5.5</div>
 <button type="button" class="form-close-x" onclick="cerrarFormularioSolicitud()" aria-label="Cerrar">×</button>
 <script>
 /* v5.4: si el link trae un evento, el formulario normal queda oculto hasta que el evento esté listo (evita el "parpadeo") */
@@ -1083,6 +1083,12 @@ const firebaseConfig = {
     }
     // v4.0: la fecha, hora y turno se validan en el paso 1 ("Continuar"). Si por
     // algún motivo ya no están validados (cambió la fecha u hora), se vuelve al paso 1.
+    if(fechaHoraYaPaso()){
+      irAPaso(1);
+      const e1p = document.getElementById('errorPaso1');
+      if(e1p){ e1p.textContent = mensajeFechaHoraPasada(); e1p.style.display = 'block'; }
+      return;
+    }
     if(!window.horaConfirmada || !turnoSel){
       irAPaso(1);
       const e1 = document.getElementById('errorPaso1');
@@ -1888,8 +1894,29 @@ const firebaseConfig = {
 
   // Botón "Continuar" del paso 1: pide personas, valida fecha/hora/turno con las
   // mismas reglas de siempre (bloqueos, show especial, duplicado) y pasa al paso 2.
+  // v5.5 — no se puede reservar para una fecha/hora que YA pasó (con la hora
+  // del celular de quien reserva). Aplica a reservas normales; en eventos
+  // especiales la hora es la fija del evento y no pasa por aquí.
+  function fechaHoraYaPaso(){
+    if(eventoActual) return false;
+    const f = document.getElementById('fFecha').value;
+    const h = document.getElementById('fHora').value;
+    if(!f || !h) return false;
+    const [a,m,d] = f.split('-').map(Number);
+    const [hh,mm] = h.split(':').map(Number);
+    return new Date(a, m-1, d, hh, mm, 0, 0).getTime() < Date.now();
+  }
+  function mensajeFechaHoraPasada(){
+    return 'Esa fecha y hora ya pasaron. Elige una hora que aún no haya pasado o cambia el día para continuar.';
+  }
   function continuarPaso1(){
     const e1 = document.getElementById('errorPaso1');
+    if(fechaHoraYaPaso()){
+      window.horaConfirmada = false;
+      e1.textContent = mensajeFechaHoraPasada();
+      e1.style.display = 'block';
+      return;
+    }
     const pax = Number(document.getElementById('fPax').value);
     if(!pax || pax < 1){
       e1.textContent = 'Elige cuántas personas son con los botones + y −.';
