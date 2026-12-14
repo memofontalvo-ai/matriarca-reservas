@@ -221,7 +221,7 @@ button{cursor:pointer}
 </head>
 <body>
 
-<div class="version-tag">v5.5</div>
+<div class="version-tag">v5.6</div>
 <button type="button" class="form-close-x" onclick="cerrarFormularioSolicitud()" aria-label="Cerrar">×</button>
 <script>
 /* v5.4: si el link trae un evento, el formulario normal queda oculto hasta que el evento esté listo (evita el "parpadeo") */
@@ -1083,10 +1083,10 @@ const firebaseConfig = {
     }
     // v4.0: la fecha, hora y turno se validan en el paso 1 ("Continuar"). Si por
     // algún motivo ya no están validados (cambió la fecha u hora), se vuelve al paso 1.
-    if(fechaHoraYaPaso()){
+    if(typeof window.fechaHoraYaPaso === 'function' && window.fechaHoraYaPaso()){
       irAPaso(1);
       const e1p = document.getElementById('errorPaso1');
-      if(e1p){ e1p.textContent = mensajeFechaHoraPasada(); e1p.style.display = 'block'; }
+      if(e1p){ e1p.textContent = window.mensajeFechaHoraPasada(); e1p.style.display = 'block'; }
       return;
     }
     if(!window.horaConfirmada || !turnoSel){
@@ -1234,6 +1234,7 @@ const firebaseConfig = {
       visitaRegistrar({ paso: 'enviada', enviada: true });
       document.getElementById('formulario').style.display = 'none';
       document.getElementById('confirmacion').style.display = 'block';
+      try{ window.scrollTo({ top: 0, behavior: 'auto' }); }catch(e){ window.scrollTo(0,0); }   // v5.6: que se vea "¡Solicitud enviada!" desde arriba
     }).catch(err => {
       console.error(err);
       visitaRegistrar({ errorCodigo: String((err && (err.code || err.motivo || err.name)) || 'desconocido').slice(0, 60) });
@@ -1909,6 +1910,8 @@ const firebaseConfig = {
   function mensajeFechaHoraPasada(){
     return 'Esa fecha y hora ya pasaron. Elige una hora que aún no haya pasado o cambia el día para continuar.';
   }
+  window.fechaHoraYaPaso = fechaHoraYaPaso;
+  window.mensajeFechaHoraPasada = mensajeFechaHoraPasada;
   function continuarPaso1(){
     const e1 = document.getElementById('errorPaso1');
     if(fechaHoraYaPaso()){
