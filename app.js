@@ -6042,6 +6042,55 @@ function renderInformeIngresosLink(visitas, ini, fin, esDia, yearMonth){
     </div>`;
   document.getElementById('overlayInforme').classList.add('open');
 }
+// Informe de seguimiento comercial: reservas con estado==='proceso_comercial'
+// (negociación aún no cerrada) para UN día puntual, con opción de filtrar por
+// turno (Todo el día / Desayuno / Almuerzo / Cena) — reusa
+// reservaCoincideConTurnoActivo() para no duplicar esa lógica (ya la usan
+// Por día, el plano y los demás informes).
+function generarInformeComercialDia(){
+  const dia = document.getElementById('fInformeComercialDia').value;
+  if(!dia){ alert('Elige primero el día que quieres consultar.'); return; }
+  const turno = document.getElementById('fInformeComercialTurno').value;
+  renderInformeComercialDia(dia, turno);
+}
+function renderInformeComercialDia(dia, turno){
+  const turnoLabels = {todos:'Todo el día', desayuno:'Desayuno', almuerzo:'Almuerzo', cena:'Cena'};
+  const [y,m,d] = dia.split('-').map(Number);
+  const fechaLarga = `${DIAS[new Date(y,m-1,d,12).getDay()]} ${d} de ${MESES[m-1]} de ${y}`;
+  const rs = reservas
+    .filter(r => r.fecha===dia && r.estado==='proceso_comercial' && reservaCoincideConTurnoActivo(r, turno))
+    .sort((a,b) => String(a.hora||'').localeCompare(String(b.hora||'')));
+  const totalPax = rs.reduce((s,r) => s + (Number(r.pax)||0), 0);
+  const filasHtml = rs.length ? rs.map(r => `
+    <tr>
+      <td>${escapeHtml(r.hora||'—')}</td>
+      <td>${turnoLabels[r.turno]||escapeHtml(r.turno||'—')}</td>
+      <td>${escapeHtml(r.nombre||'—')}</td>
+      <td style="text-align:center;">${r.pax||0}</td>
+      <td>${r.celular?('+'+escapeHtml(r.celular)):'—'}</td>
+      <td>${escapeHtml(r.correo||'—')}</td>
+      <td>${escapeHtml(r.ultimoEditorIniciales||r.creadoPorIniciales||'—')}</td>
+      <td>${escapeHtml(r.obs||'')}</td>
+      <td>${r.celular ? `<a href="https://wa.me/${encodeURIComponent(r.celular)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : '—'}</td>
+    </tr>`).join('') : `<tr><td colspan="9" style="text-align:center; color:#888; padding:14px;">No hay reservas en proceso comercial ese día${turno!=='todos' ? ' en ese turno' : ''}.</td></tr>`;
+  document.getElementById('informeContenido').innerHTML = `
+    <div class="informe-header">
+      <h1>La Matriarca Barranquilla — Reservas en proceso comercial</h1>
+      <div class="informe-subtitulo">${fechaLarga} · ${turnoLabels[turno]}</div>
+    </div>
+    <div class="ie-total-card">
+      <div class="ie-total-num">${rs.length}</div>
+      <div class="ie-total-label">RESERVA${rs.length===1?'':'S'} EN PROCESO COMERCIAL · ${totalPax} PAX</div>
+    </div>
+    <div class="informe-turno">
+      <h2>📞 Para hacer seguimiento</h2>
+      <table>
+        <thead><tr><th>Hora</th><th>Turno</th><th>Cliente</th><th>Pax</th><th>Celular</th><th>Correo</th><th>Gestionó</th><th>Obs.</th><th></th></tr></thead>
+        <tbody>${filasHtml}</tbody>
+      </table>
+    </div>`;
+  document.getElementById('overlayInforme').classList.add('open');
+}
 // Motor común de los dos informes (especiales y general) — la única
 // diferencia real entre ambos es el umbral mínimo de pax: 30 para el de
 // especiales, 0 (sin filtro) para el general, que incluye TODAS las

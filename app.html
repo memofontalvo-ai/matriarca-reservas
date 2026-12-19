@@ -577,6 +577,28 @@
             <button class="btn-config-guardar" onclick="generarInformeEjecutivoMensualDesdeConfig()">🖼️ Generar informe ejecutivo</button>
           </div>
         </div>
+        <div class="config-mensaje-bloque">
+          <div class="config-mensaje-titulo">📞 Reservas en proceso comercial (seguimiento)</div>
+          <div class="config-mensaje-sub">Elige un día — y, si quieres, un turno puntual — para ver todas las reservas que siguen en proceso comercial ese día: datos de contacto del cliente para poder hacerles seguimiento, y el total de personas.</div>
+          <div class="field-row phone-two-cols" style="margin-top:10px;">
+            <div class="field">
+              <label>Día</label>
+              <input type="date" id="fInformeComercialDia">
+            </div>
+            <div class="field">
+              <label>Turno</label>
+              <select id="fInformeComercialTurno">
+                <option value="todos">Todo el día</option>
+                <option value="desayuno">Desayuno</option>
+                <option value="almuerzo">Almuerzo</option>
+                <option value="cena">Cena</option>
+              </select>
+            </div>
+          </div>
+          <div class="config-mensaje-acciones">
+            <button class="btn-config-guardar" onclick="generarInformeComercialDia()">📞 Generar informe</button>
+          </div>
+        </div>
         </div>
       </div>
 
@@ -630,7 +652,7 @@
      version-tag quedara adentro, no se vería en la pantalla de login. Aquí
      afuera, es visible siempre — login o ya adentro de la app — para poder
      confirmar en cualquier momento qué versión quedó publicada. -->
-<div class="version-tag">v7.8</div>
+<div class="version-tag">v7.9</div>
 
 
 <div class="overlay" id="overlay">
@@ -1419,6 +1441,6 @@
 </div>
 
 
-<script src="app.js?v=6.72"></script>
+<script src="app.js?v=6.73"></script>
 </body>
 </html>
