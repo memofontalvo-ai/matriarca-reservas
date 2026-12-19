@@ -387,6 +387,15 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
 .informe-turno table{width:100%; border-collapse:collapse; font-size:11.5px; color:#1a1a1a;}
 .informe-turno th, .informe-turno td{border:1px solid #ccc; padding:5px 6px; text-align:left; vertical-align:top;}
 .informe-turno th{background:#faf6ec;}
+/* Informe de proceso comercial: tiene más columnas que los demás informes
+   y una (Correo) con texto largo sin espacios (los emails no traen dónde
+   partir la línea solos) — sin esto, una celda con un correo largo
+   empuja la tabla entera más ancha que la hoja carta y el resto queda
+   "mocho" (cortado) al imprimir/guardar como PDF. table-layout:fixed +
+   el colgroup del HTML reparte el ancho entre columnas de antemano, y
+   overflow-wrap permite partir el correo dentro de su propia celda. */
+.informe-comercial table{table-layout:fixed;}
+.informe-comercial td{overflow-wrap:anywhere; word-break:break-word;}
 /* Al imprimir (o "Guardar como PDF"), solo se imprime el informe — el
    resto de la app (que sigue detrás, cargada normalmente) queda oculto.
    Esto es lo que evita tener que abrir una pestaña/ventana nueva: ya no

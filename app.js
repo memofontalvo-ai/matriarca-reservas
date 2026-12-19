@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.74'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.75'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -6082,9 +6082,14 @@ function renderInformeComercialDia(dia, turno){
       <div class="ie-total-num">${rs.length}</div>
       <div class="ie-total-label">RESERVA${rs.length===1?'':'S'} EN PROCESO COMERCIAL · ${totalPax} PAX</div>
     </div>
-    <div class="informe-turno">
+    <div class="informe-turno informe-comercial">
       <h2>📞 Para hacer seguimiento</h2>
       <table>
+        <colgroup>
+          <col style="width:7%"><col style="width:8%"><col style="width:15%">
+          <col style="width:5%"><col style="width:12%"><col style="width:19%">
+          <col style="width:8%"><col style="width:17%"><col style="width:9%">
+        </colgroup>
         <thead><tr><th>Hora</th><th>Turno</th><th>Cliente</th><th>Pax</th><th>Celular</th><th>Correo</th><th>Gestionó</th><th>Obs.</th><th></th></tr></thead>
         <tbody>${filasHtml}</tbody>
       </table>
