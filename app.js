@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.75'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.76'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -624,6 +624,7 @@ auth.onAuthStateChanged(user => {
       cargarEventosConfig();
       cargarBajaDatosConfig();
       iniciarPresencia();
+      iniciarListenerChat();
     });
   } else {
     usuarioActual = null;
@@ -636,6 +637,7 @@ auth.onAuthStateChanged(user => {
     reservas = [];
     primerCargaReservas = true;
     detenerPresencia();
+    detenerListenerChat();
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('appRoot').style.display = 'none';
     const vTagLogout = document.querySelector('.version-tag');
@@ -3441,6 +3443,116 @@ function iniciarListenerReservas(){
 // solicitud (desde solicitud.html o desde acá por teléfono), identificando
 // a cada persona por su celular normalizado para no duplicarla. El doc.id
 // de cada registro ES el celular normalizado (solo dígitos).
+/* ===== CHAT INTERNO (v7.11) ===== */
+// Un solo grupo general — todos los usuarios con cuenta leen y escriben en
+// la misma colección "chatInterno". El numerito de no leídos se calcula
+// comparando cada mensaje contra "configuracion/chatLecturas" (un único
+// documento con un mapa {uid: milisDeLaÚltimaVezQueAbrió}), para que quede
+// en vivo igual que el badge de Solicitudes — sin tener que entrar a la
+// pestaña para que se actualice.
+let chatMensajesCache = [];
+let chatLecturas = {};
+let unsubscribeChat = null;
+let unsubscribeChatLecturas = null;
+const chatInternoRef = db.collection('chatInterno');
+const chatLecturasRef = db.collection('configuracion').doc('chatLecturas');
+function iniciarListenerChat(){
+  if(unsubscribeChat) return; // ya está corriendo, no duplicar
+  unsubscribeChat = chatInternoRef.orderBy('creadoEnLocal','asc').limitToLast(200).onSnapshot(snap => {
+    chatMensajesCache = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    actualizarBadgeChat();
+    if(vistaApp === 'chat'){
+      renderChatInterno();
+      marcarChatLeido();
+    }
+  }, err => console.error('Error de conexión en chat interno:', err));
+  unsubscribeChatLecturas = chatLecturasRef.onSnapshot(doc => {
+    chatLecturas = doc.exists ? (doc.data()||{}) : {};
+    actualizarBadgeChat();
+  }, err => console.error('Error leyendo lecturas de chat interno:', err));
+}
+function detenerListenerChat(){
+  if(unsubscribeChat){ unsubscribeChat(); unsubscribeChat = null; }
+  if(unsubscribeChatLecturas){ unsubscribeChatLecturas(); unsubscribeChatLecturas = null; }
+  chatMensajesCache = [];
+  chatLecturas = {};
+}
+// "creadoEnLocal" (Date.now() puesto por quien envía) es lo que se usa para
+// ordenar Y para comparar contra la última lectura — "creadoEn"
+// (serverTimestamp) llega null en el propio navegador del que envía hasta
+// que el servidor confirma, así que no sirve para un cálculo instantáneo
+// del badge justo después de mandar un mensaje.
+function actualizarBadgeChat(){
+  const badge = document.getElementById('chatBadge');
+  if(!badge || !usuarioActual) return;
+  const miUltimaLectura = chatLecturas[usuarioActual.uid] || 0;
+  const noLeidos = chatMensajesCache.filter(m =>
+    m.autorUid !== usuarioActual.uid && Number(m.creadoEnLocal||0) > miUltimaLectura
+  ).length;
+  badge.textContent = noLeidos > 99 ? '99+' : noLeidos;
+  badge.style.display = noLeidos > 0 ? 'inline-block' : 'none';
+  badge.classList.toggle('zero', noLeidos === 0);
+}
+function marcarChatLeido(){
+  if(!usuarioActual) return;
+  chatLecturasRef.set({ [usuarioActual.uid]: Date.now() }, {merge:true})
+    .catch(err => console.warn('No se pudo marcar el chat interno como leído:', err));
+}
+function enviarMensajeChat(){
+  const input = document.getElementById('chatInputTexto');
+  if(!input || !usuarioActual) return;
+  const texto = input.value.trim();
+  if(!texto) return;
+  input.value = '';
+  chatInternoRef.add({
+    texto,
+    autorUid: usuarioActual.uid,
+    autorNombre: usuarioActual.nombre,
+    autorIniciales: usuarioActual.iniciales,
+    creadoEnLocal: Date.now(),
+    creadoEn: firebase.firestore.FieldValue.serverTimestamp()
+  }).catch(err => {
+    console.error('No se pudo enviar el mensaje del chat interno:', err);
+    alert('No se pudo enviar el mensaje. Revisa tu conexión e intenta de nuevo.');
+    input.value = texto;
+  });
+}
+function etiquetaDiaChat(ms){
+  const hoy = new Date(); const d = new Date(ms);
+  const mismoDia = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+  if(mismoDia(d,hoy)) return 'Hoy';
+  const ayer = new Date(hoy); ayer.setDate(ayer.getDate()-1);
+  if(mismoDia(d,ayer)) return 'Ayer';
+  return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+}
+function renderChatInterno(){
+  const cont = document.getElementById('chatMensajes');
+  if(!cont) return;
+  if(chatMensajesCache.length === 0){
+    cont.innerHTML = '<div class="chat-vacio">Todavía no hay mensajes en el chat interno. Escribe el primero 👋</div>';
+    return;
+  }
+  let html = '';
+  let diaAnterior = null;
+  chatMensajesCache.forEach(m => {
+    const ms = Number(m.creadoEnLocal) || Date.now();
+    const etiquetaDia = etiquetaDiaChat(ms);
+    if(etiquetaDia !== diaAnterior){
+      html += `<div class="chat-dia-separador">${etiquetaDia}</div>`;
+      diaAnterior = etiquetaDia;
+    }
+    const esMio = usuarioActual && m.autorUid === usuarioActual.uid;
+    html += `
+      <div class="chat-msg ${esMio?'mio':'otro'}">
+        ${esMio ? '' : `<div class="chat-msg-autor">${escapeHtml(m.autorNombre||m.autorIniciales||'—')}</div>`}
+        <div class="chat-msg-texto">${escapeHtml(m.texto||'')}</div>
+        <span class="chat-msg-hora">${hostHoraCorta(ms)}</span>
+      </div>`;
+  });
+  cont.innerHTML = html;
+  requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+}
+
 let clientesDB = [];
 const clientesRef = db.collection('clientes');
 clientesRef.onSnapshot(snap => {
@@ -8509,7 +8621,7 @@ function cambiarVistaApp(v){
   // v6.43 — "host" solo para admin/operativo/host; el nivel Host no puede salir de ahí.
   if(v === 'host' && (rol === 'consulta' || rol === 'promotor')) return;
   if(v === 'registro' && rol === 'promotor') return;
-  if(rol === 'host' && v !== 'host' && v !== 'registro') return;
+  if(rol === 'host' && v !== 'host' && v !== 'registro' && v !== 'chat') return;
   vistaApp = v;
   if(v === 'solicitudes') cerrarToastNuevaSolicitud();
   document.getElementById('toggleSolicitudes').classList.toggle('active', v==='solicitudes');
@@ -8543,6 +8655,18 @@ function cambiarVistaApp(v){
   }
   const pantReg = document.getElementById('pantallaRegistro');
   if(pantReg) pantReg.style.display = v==='registro' ? 'flex' : 'none';
+  const btnChatV = document.getElementById('toggleChat');
+  if(btnChatV){
+    btnChatV.classList.toggle('active', v==='chat');
+    if(v==='chat') btnChatV.setAttribute('aria-current','page'); else btnChatV.removeAttribute('aria-current');
+  }
+  const pantChat = document.getElementById('pantallaChat');
+  if(pantChat) pantChat.style.display = v==='chat' ? 'flex' : 'none';
+  if(v==='chat'){
+    renderChatInterno();
+    marcarChatLeido();
+    requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  }
   if(v==='host') renderHost(); else detenerHostSinReserva();
   if(v==='registro') renderRegistro(); else detenerRegistro();
   if(v==='config') renderConfigMensajes();
