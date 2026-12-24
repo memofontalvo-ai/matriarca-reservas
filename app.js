@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.78'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.79'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -3499,24 +3499,188 @@ function marcarChatLeido(){
   chatLecturasRef.set({ [usuarioActual.uid]: Date.now() }, {merge:true})
     .catch(err => console.warn('No se pudo marcar el chat interno como leído:', err));
 }
+let chatFotoBase64Temp = null;
+function actualizarBotonEnviarChat(){
+  const input = document.getElementById('chatInputTexto');
+  const micBtn = document.getElementById('chatMicBtn');
+  const enviarBtn = document.getElementById('chatEnviarBtn');
+  if(!input || !micBtn || !enviarBtn) return;
+  const hayAlgoQueEnviar = input.value.trim().length > 0 || !!chatFotoBase64Temp;
+  micBtn.style.display = hayAlgoQueEnviar ? 'none' : 'flex';
+  enviarBtn.style.display = hayAlgoQueEnviar ? 'flex' : 'none';
+}
+// Comprime la foto en el navegador antes de guardarla — mismo truco que ya
+// se usa en el carrusel de fotos de la página pública (configuracion →
+// carrusel): la reduce a un ancho máximo y la vuelve JPEG, bajando la
+// calidad hasta que quede liviana. Así la foto cabe en el mismo documento
+// del mensaje en Firestore (tope real 1MB), sin necesitar Firebase Storage.
+function previsualizarFotoChat(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 900;
+      const escala = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * escala);
+      canvas.height = Math.round(img.height * escala);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      let calidad = 0.75;
+      let resultado = canvas.toDataURL('image/jpeg', calidad);
+      while(resultado.length > 700000 && calidad > 0.2){
+        calidad -= 0.12;
+        resultado = canvas.toDataURL('image/jpeg', calidad);
+      }
+      if(resultado.length > 850000){
+        alert('Esta foto sigue muy pesada incluso comprimida. Prueba con otra.');
+        return;
+      }
+      chatFotoBase64Temp = resultado;
+      document.getElementById('chatPreviewFotoImg').src = resultado;
+      document.getElementById('chatPreviewFoto').style.display = 'flex';
+      actualizarBotonEnviarChat();
+    };
+    img.onerror = () => alert('No se pudo leer esa imagen. Prueba con otra foto.');
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function cancelarFotoChat(){
+  chatFotoBase64Temp = null;
+  document.getElementById('chatInputFoto').value = '';
+  document.getElementById('chatPreviewFoto').style.display = 'none';
+  actualizarBotonEnviarChat();
+}
 function enviarMensajeChat(){
   const input = document.getElementById('chatInputTexto');
   if(!input || !usuarioActual) return;
   const texto = input.value.trim();
-  if(!texto) return;
+  const foto = chatFotoBase64Temp;
+  if(!texto && !foto) return;
   input.value = '';
-  chatInternoRef.add({
+  chatFotoBase64Temp = null;
+  document.getElementById('chatInputFoto').value = '';
+  document.getElementById('chatPreviewFoto').style.display = 'none';
+  actualizarBotonEnviarChat();
+  const payload = {
     texto,
     autorUid: usuarioActual.uid,
     autorNombre: usuarioActual.nombre,
     autorIniciales: usuarioActual.iniciales,
     creadoEnLocal: Date.now(),
     creadoEn: firebase.firestore.FieldValue.serverTimestamp()
-  }).catch(err => {
+  };
+  if(foto) payload.imagen = foto;
+  chatInternoRef.add(payload).catch(err => {
     console.error('No se pudo enviar el mensaje del chat interno:', err);
     alert('No se pudo enviar el mensaje. Revisa tu conexión e intenta de nuevo.');
     input.value = texto;
+    if(foto){
+      chatFotoBase64Temp = foto;
+      document.getElementById('chatPreviewFotoImg').src = foto;
+      document.getElementById('chatPreviewFoto').style.display = 'flex';
+    }
+    actualizarBotonEnviarChat();
   });
+}
+function enviarMensajeChatConAudio(base64, duracionSeg){
+  if(!usuarioActual) return;
+  chatInternoRef.add({
+    texto: '',
+    audio: base64,
+    audioDuracion: duracionSeg,
+    autorUid: usuarioActual.uid,
+    autorNombre: usuarioActual.nombre,
+    autorIniciales: usuarioActual.iniciales,
+    creadoEnLocal: Date.now(),
+    creadoEn: firebase.firestore.FieldValue.serverTimestamp()
+  }).catch(err => {
+    console.error('No se pudo enviar la nota de voz del chat interno:', err);
+    alert('No se pudo enviar la nota de voz. Revisa tu conexión e intenta de nuevo.');
+  });
+}
+// ===== Nota de voz: graba con el micrófono del teléfono (MediaRecorder),
+// tope de 90 segundos para que el audio quepa liviano en el mensaje. =====
+let chatMediaRecorder = null;
+let chatAudioChunks = [];
+let chatGrabandoInicio = null;
+let chatGrabandoIntervalo = null;
+const CHAT_AUDIO_MAX_SEG = 90;
+function formatoTiempoChat(seg){
+  const m = Math.floor(seg/60), s = seg%60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+async function toggleGrabacionAudioChat(){
+  if(chatMediaRecorder && chatMediaRecorder.state === 'recording'){
+    detenerYEnviarAudioChat();
+    return;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    alert('Este navegador no permite grabar audio aquí.');
+    return;
+  }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    chatAudioChunks = [];
+    chatMediaRecorder = new MediaRecorder(stream);
+    chatMediaRecorder.ondataavailable = e => { if(e.data.size > 0) chatAudioChunks.push(e.data); };
+    chatMediaRecorder.start();
+    chatGrabandoInicio = Date.now();
+    document.getElementById('chatGrabando').style.display = 'flex';
+    document.getElementById('chatMicBtn').classList.add('grabando');
+    document.getElementById('chatGrabandoTiempo').textContent = '0:00';
+    chatGrabandoIntervalo = setInterval(() => {
+      const seg = Math.floor((Date.now()-chatGrabandoInicio)/1000);
+      document.getElementById('chatGrabandoTiempo').textContent = formatoTiempoChat(seg);
+      if(seg >= CHAT_AUDIO_MAX_SEG) detenerYEnviarAudioChat();
+    }, 500);
+  } catch(err){
+    console.error('No se pudo acceder al micrófono:', err);
+    alert('No se pudo acceder al micrófono. Revisa los permisos de micrófono para esta app/navegador.');
+  }
+}
+function ocultarUiGrabacionChat(){
+  if(chatGrabandoIntervalo){ clearInterval(chatGrabandoIntervalo); chatGrabandoIntervalo = null; }
+  document.getElementById('chatGrabando').style.display = 'none';
+  document.getElementById('chatMicBtn').classList.remove('grabando');
+}
+function cancelarGrabacionAudioChat(){
+  if(chatMediaRecorder){
+    chatMediaRecorder.onstop = null;
+    try{ chatMediaRecorder.stop(); }catch(e){}
+    chatMediaRecorder.stream.getTracks().forEach(t => t.stop());
+  }
+  chatMediaRecorder = null; chatAudioChunks = [];
+  ocultarUiGrabacionChat();
+}
+function detenerYEnviarAudioChat(){
+  if(!chatMediaRecorder){ ocultarUiGrabacionChat(); return; }
+  const duracionSeg = Math.round((Date.now()-chatGrabandoInicio)/1000);
+  chatMediaRecorder.onstop = () => {
+    const blob = new Blob(chatAudioChunks, {type: chatMediaRecorder.mimeType || 'audio/webm'});
+    chatMediaRecorder.stream.getTracks().forEach(t => t.stop());
+    chatMediaRecorder = null; chatAudioChunks = [];
+    ocultarUiGrabacionChat();
+    if(blob.size === 0) return;
+    if(blob.size > 900000){
+      alert('Esa nota de voz quedó muy pesada. Intenta grabar una más corta.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => enviarMensajeChatConAudio(reader.result, duracionSeg);
+    reader.readAsDataURL(blob);
+  };
+  try{ chatMediaRecorder.stop(); }catch(e){ ocultarUiGrabacionChat(); }
+}
+function verImagenChatGrande(src){
+  document.getElementById('chatImgViewerImg').src = src;
+  document.getElementById('chatImgViewer').classList.add('open');
+}
+function cerrarImagenChatGrande(){
+  document.getElementById('chatImgViewer').classList.remove('open');
 }
 function ajustarAlturaChat(){
   const pant = document.getElementById('pantallaChat');
@@ -3568,10 +3732,28 @@ function renderChatInterno(){
       diaAnterior = etiquetaDia;
     }
     const esMio = usuarioActual && m.autorUid === usuarioActual.uid;
+    let contenido = '';
+    if(m.imagen){
+      // Foto tocable: se abre en grande y, manteniéndola presionada ahí
+      // (o aquí mismo), el teléfono ofrece guardarla en la galería — es
+      // comportamiento nativo del navegador sobre una <img> normal.
+      contenido += `<img class="chat-msg-img" src="${m.imagen}" onclick="verImagenChatGrande(this.src)" alt="Foto">`;
+    }
+    if(m.audio){
+      const nombreArchivo = `nota-voz-${ms}.webm`;
+      contenido += `
+        <div class="chat-msg-audio-row">
+          <audio class="chat-msg-audio" controls src="${m.audio}"></audio>
+          <a class="chat-msg-audio-descargar" href="${m.audio}" download="${nombreArchivo}" title="Guardar en el teléfono">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          </a>
+        </div>`;
+    }
+    if(m.texto) contenido += `<div class="chat-msg-texto">${escapeHtml(m.texto)}</div>`;
     html += `
       <div class="chat-msg ${esMio?'mio':'otro'}">
         ${esMio ? '' : `<div class="chat-msg-autor">${escapeHtml(m.autorNombre||m.autorIniciales||'—')}</div>`}
-        <div class="chat-msg-texto">${escapeHtml(m.texto||'')}</div>
+        ${contenido}
         <span class="chat-msg-hora">${hostHoraCorta(ms)}</span>
       </div>`;
   });

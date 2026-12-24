@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>La Matriarca Barranquilla · Reservas</title>
-<link rel="stylesheet" href="app.css?v=6.63">
+<link rel="stylesheet" href="app.css?v=6.64">
 <link rel="stylesheet" href="tema-v7.css?v=7.3">
 
 <!-- Firebase (Firestore + Auth) -->
@@ -294,13 +294,34 @@
   <div id="pantallaChat" style="display:none;">
     <div class="chat-wrap">
       <div class="chat-mensajes" id="chatMensajes"></div>
+      <div class="chat-preview-foto" id="chatPreviewFoto" style="display:none;">
+        <img id="chatPreviewFotoImg" src="">
+        <button type="button" onclick="cancelarFotoChat()" aria-label="Quitar foto">✕</button>
+      </div>
+      <div class="chat-grabando" id="chatGrabando" style="display:none;">
+        <span class="chat-grabando-punto"></span>
+        <span>Grabando nota de voz… <span id="chatGrabandoTiempo">0:00</span></span>
+        <button type="button" class="chat-grabando-cancelar" onclick="cancelarGrabacionAudioChat()">Cancelar</button>
+        <button type="button" class="chat-grabando-enviar" onclick="detenerYEnviarAudioChat()">Enviar</button>
+      </div>
       <form class="chat-input-row" id="chatInputForm" onsubmit="event.preventDefault(); enviarMensajeChat();">
-        <input type="text" id="chatInputTexto" class="chat-input" placeholder="Escribe un mensaje..." autocomplete="off" maxlength="1000">
-        <button type="submit" class="chat-send-btn" aria-label="Enviar mensaje">
+        <input type="file" id="chatInputFoto" accept="image/*" style="display:none" onchange="previsualizarFotoChat(this)">
+        <button type="button" class="chat-adjuntar-btn" onclick="document.getElementById('chatInputFoto').click()" aria-label="Adjuntar foto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <input type="text" id="chatInputTexto" class="chat-input" placeholder="Escribe un mensaje..." autocomplete="off" maxlength="1000" oninput="actualizarBotonEnviarChat()">
+        <button type="button" id="chatMicBtn" class="chat-send-btn chat-mic-btn" onclick="toggleGrabacionAudioChat()" aria-label="Grabar nota de voz">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+        </button>
+        <button type="submit" id="chatEnviarBtn" class="chat-send-btn" style="display:none;" aria-label="Enviar mensaje">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
         </button>
       </form>
     </div>
+  </div>
+  <div class="chat-img-viewer" id="chatImgViewer" onclick="if(event.target===this) cerrarImagenChatGrande()">
+    <button type="button" onclick="cerrarImagenChatGrande()" aria-label="Cerrar">✕</button>
+    <img id="chatImgViewerImg" src="">
   </div>
 
   <div id="pantallaSalones" style="display:none;">
@@ -668,7 +689,7 @@
      version-tag quedara adentro, no se vería en la pantalla de login. Aquí
      afuera, es visible siempre — login o ya adentro de la app — para poder
      confirmar en cualquier momento qué versión quedó publicada. -->
-<div class="version-tag">v7.13</div>
+<div class="version-tag">v7.14</div>
 
 
 <div class="overlay" id="overlay">
@@ -1457,6 +1478,6 @@
 </div>
 
 
-<script src="app.js?v=6.78"></script>
+<script src="app.js?v=6.79"></script>
 </body>
 </html>

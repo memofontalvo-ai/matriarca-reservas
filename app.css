@@ -2109,3 +2109,55 @@ body.chat-activo{
   display:flex; align-items:center; justify-content:center; flex-shrink:0; border:none;
 }
 .chat-send-btn svg{width:18px; height:18px;}
+
+/* ===== Fotos y notas de voz del chat (v7.14) ===== */
+.chat-adjuntar-btn{
+  width:38px; height:38px; border-radius:50%; background:var(--panel-alt);
+  color:var(--text-dim); display:flex; align-items:center; justify-content:center;
+  flex-shrink:0; border:1px solid var(--border);
+}
+.chat-adjuntar-btn svg{width:18px; height:18px;}
+.chat-mic-btn{background:var(--panel-alt); color:var(--gold-bright); border:1px solid var(--border);}
+.chat-mic-btn.grabando{background:#e5484d; color:#fff; border-color:#e5484d;}
+.chat-preview-foto{
+  display:flex; align-items:center; gap:10px; padding:8px 12px;
+  background:var(--panel-raised); border-top:1px solid var(--border);
+}
+.chat-preview-foto img{width:52px; height:52px; object-fit:cover; border-radius:8px;}
+.chat-preview-foto button{
+  margin-left:auto; background:transparent; color:var(--text-dim); font-size:18px;
+  width:30px; height:30px; border-radius:50%;
+}
+.chat-grabando{
+  display:flex; align-items:center; gap:10px; padding:9px 14px;
+  background:var(--panel-raised); border-top:1px solid var(--border);
+  font-size:13px; color:var(--text);
+}
+.chat-grabando-punto{
+  width:10px; height:10px; border-radius:50%; background:#e5484d; flex-shrink:0;
+  animation:chatPulsoGrabando 1s infinite;
+}
+@keyframes chatPulsoGrabando{0%,100%{opacity:1;} 50%{opacity:.25;}}
+.chat-grabando-cancelar, .chat-grabando-enviar{
+  margin-left:auto; padding:6px 12px; border-radius:16px; font-size:12px; font-weight:700;
+}
+.chat-grabando-cancelar{background:transparent; color:var(--text-dim); margin-left:auto;}
+.chat-grabando-enviar{background:var(--gold); color:#1a1408; margin-left:6px;}
+.chat-msg-img{max-width:100%; max-height:260px; border-radius:10px; display:block; margin-bottom:4px; cursor:pointer;}
+.chat-msg-audio-row{display:flex; align-items:center; gap:8px; margin-bottom:4px;}
+.chat-msg-audio{max-width:200px; height:34px;}
+.chat-msg-audio-descargar{
+  width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.08);
+  color:inherit; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.chat-msg-audio-descargar svg{width:14px; height:14px;}
+.chat-img-viewer{
+  position:fixed; inset:0; background:rgba(5,7,10,0.94); z-index:600;
+  display:none; align-items:center; justify-content:center; padding:20px;
+}
+.chat-img-viewer.open{display:flex;}
+.chat-img-viewer img{max-width:92vw; max-height:88vh; border-radius:6px; object-fit:contain;}
+.chat-img-viewer button{
+  position:absolute; top:16px; right:16px; width:38px; height:38px; border-radius:50%;
+  background:rgba(255,255,255,0.12); color:#fff; font-size:18px;
+}
