@@ -2069,6 +2069,12 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
   position:fixed; left:0; right:0; z-index:40;
   background:var(--bg);
 }
+/* Mientras se está en el Chat, la página de fondo queda "congelada" (no
+   scrollea) para que el teclado del teléfono no la mueva ni la esconda;
+   el JS guarda y restaura la posición de scroll al entrar/salir. */
+body.chat-activo{
+  position:fixed; left:0; right:0; width:100%; overflow:hidden;
+}
 .chat-wrap{display:flex; flex-direction:column; flex:1; min-height:0; height:100%;}
 .chat-mensajes{
   flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
