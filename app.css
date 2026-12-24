@@ -2060,9 +2060,20 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
    mapa {uid: milisDeLaUltimaVezQueEsePerfilAbrióElChat} para calcular el
    numerito de no leídos de cada quien — igual de en vivo que el badge de
    Solicitudes, no hace falta abrir la pestaña para que se actualice. */
-#pantallaChat{flex-direction:column;}
-.chat-wrap{display:flex; flex-direction:column; flex:1; min-height:60vh;}
-.chat-mensajes{padding:14px 10px 6px; display:flex; flex-direction:column; gap:3px;}
+/* v7.12: el chat queda FIJO en su propio recuadro (como WhatsApp), ya no
+   se mueve con el scroll de toda la página. JS (ajustarAlturaChat) calcula
+   el "top" justo debajo de la barra de pestañas y la altura real visible
+   del teléfono (usando visualViewport para que el teclado no lo tape). */
+#pantallaChat{
+  flex-direction:column;
+  position:fixed; left:0; right:0; z-index:40;
+  background:var(--bg);
+}
+.chat-wrap{display:flex; flex-direction:column; flex:1; min-height:0; height:100%;}
+.chat-mensajes{
+  flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:14px 10px 6px; display:flex; flex-direction:column; gap:3px;
+}
 .chat-dia-separador{
   align-self:center; background:var(--panel-raised); color:var(--text-dim);
   font-size:11px; font-weight:700; padding:3px 12px; border-radius:999px;
@@ -2080,7 +2091,7 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
 .chat-msg-hora{display:block; font-size:10px; opacity:.6; text-align:right; margin-top:3px;}
 .chat-input-row{
   display:flex; gap:8px; padding:9px 10px; border-top:1px solid var(--border);
-  background:var(--panel); flex-shrink:0; position:sticky; bottom:0; z-index:5;
+  background:var(--panel); flex-shrink:0;
 }
 .chat-input{
   flex:1; background:var(--panel-alt); border:1px solid var(--border); color:var(--text);

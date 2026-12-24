@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.76'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.77'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -3517,6 +3517,21 @@ function enviarMensajeChat(){
     input.value = texto;
   });
 }
+function ajustarAlturaChat(){
+  const pant = document.getElementById('pantallaChat');
+  if(!pant || pant.style.display === 'none') return;
+  const barra = document.querySelector('.app-toggle');
+  const top = barra ? barra.getBoundingClientRect().bottom : 0;
+  const alturaVisible = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  pant.style.top = top + 'px';
+  pant.style.height = Math.max(0, alturaVisible - top) + 'px';
+}
+window.addEventListener('resize', ajustarAlturaChat);
+window.addEventListener('orientationchange', () => setTimeout(ajustarAlturaChat, 50));
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', ajustarAlturaChat);
+  window.visualViewport.addEventListener('scroll', ajustarAlturaChat);
+}
 function etiquetaDiaChat(ms){
   const hoy = new Date(); const d = new Date(ms);
   const mismoDia = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
@@ -3550,7 +3565,7 @@ function renderChatInterno(){
       </div>`;
   });
   cont.innerHTML = html;
-  requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  requestAnimationFrame(() => { cont.scrollTop = cont.scrollHeight; });
 }
 
 let clientesDB = [];
@@ -8663,9 +8678,14 @@ function cambiarVistaApp(v){
   const pantChat = document.getElementById('pantallaChat');
   if(pantChat) pantChat.style.display = v==='chat' ? 'flex' : 'none';
   if(v==='chat'){
+    ajustarAlturaChat();
     renderChatInterno();
     marcarChatLeido();
-    requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const inputChat = document.getElementById('chatInputTexto');
+    if(inputChat && !inputChat._listenerAltura){
+      inputChat.addEventListener('focus', () => setTimeout(ajustarAlturaChat, 300));
+      inputChat._listenerAltura = true;
+    }
   }
   if(v==='host') renderHost(); else detenerHostSinReserva();
   if(v==='registro') renderRegistro(); else detenerRegistro();
