@@ -2096,8 +2096,17 @@ body.chat-activo{
 .chat-msg-texto{white-space:pre-wrap; word-wrap:break-word;}
 .chat-msg-hora{display:block; font-size:10px; opacity:.6; text-align:right; margin-top:3px;}
 .chat-input-row{
-  display:flex; gap:8px; padding:9px 10px; border-top:1px solid var(--border);
+  display:flex; align-items:center; gap:9px; border-top:1px solid var(--border);
   background:var(--panel); flex-shrink:0;
+  /* En iPhones con bordes redondeados/isla dinámica, los botones de los
+     extremos (+ y micrófono) quedaban pegados al borde físico de la
+     pantalla y se sentían "fuera" o incómodos de tocar. Este padding usa
+     el margen de seguridad real del teléfono (env(safe-area-inset-*)) y
+     nunca baja de 14px, así los botones siempre quedan con aire alrededor,
+     bien centrados dentro de la pantalla. */
+  padding-top:9px; padding-bottom:9px;
+  padding-left:max(14px, env(safe-area-inset-left));
+  padding-right:max(14px, env(safe-area-inset-right));
 }
 .chat-input{
   flex:1; background:var(--panel-alt); border:1px solid var(--border); color:var(--text);
