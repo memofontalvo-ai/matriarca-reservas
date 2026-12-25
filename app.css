@@ -2073,16 +2073,29 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
 .app.chat-modo{
   position:fixed; inset:0; height:auto; z-index:300;
 }
-/* En el Chat se oculta el logo/versión y las dos franjas de "Conectado"/
-   "En línea ahora" — igual que WhatsApp no muestra su logo cuando estás
-   escribiendo, así el chat aprovecha todo el espacio y no empuja el
-   teclado ni los mensajes hacia afuera. La barra de pestañas (.app-toggle)
-   SÍ se queda visible, para poder salir del Chat en cualquier momento. */
+/* v7.18: el Chat ahora es una pantalla completa estilo WhatsApp de
+   verdad — se oculta TODO lo de arriba (logo, versión, franjas de
+   "Conectado"/"En línea ahora" y la barra de 7 pestañas), y en su lugar
+   el chat trae su propia barra delgada: una flecha para volver a donde
+   estabas, y el nombre de quien tiene la sesión abierta. */
 .app.chat-modo .logo-header,
 .app.chat-modo .estado-row,
-.app.chat-modo .evento-promotor-banner{
+.app.chat-modo .evento-promotor-banner,
+.app.chat-modo .app-toggle{
   display:none;
 }
+.chat-header-bar{
+  display:flex; align-items:center; gap:10px; flex-shrink:0;
+  padding:12px 14px; padding-top:max(12px, env(safe-area-inset-top));
+  background:var(--panel); border-bottom:1px solid var(--border);
+}
+.chat-volver-btn{
+  width:34px; height:34px; border-radius:50%; background:transparent;
+  color:var(--gold-bright); display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.chat-volver-btn svg{width:22px; height:22px;}
+.chat-header-nombre{font-size:16px; font-weight:800; color:var(--text);}
 #pantallaChat{
   flex-direction:column;
   flex:1; min-height:0;
@@ -2117,7 +2130,8 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
      el margen de seguridad real del teléfono (env(safe-area-inset-*)) y
      nunca baja de 14px, así los botones siempre quedan con aire alrededor,
      bien centrados dentro de la pantalla. */
-  padding-top:9px; padding-bottom:9px;
+  padding-top:9px;
+  padding-bottom:max(9px, env(safe-area-inset-bottom));
   padding-left:max(14px, env(safe-area-inset-left));
   padding-right:max(14px, env(safe-area-inset-right));
 }

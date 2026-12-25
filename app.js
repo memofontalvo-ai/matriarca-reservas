@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.80'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.81'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -3451,6 +3451,8 @@ function iniciarListenerReservas(){
 // en vivo igual que el badge de Solicitudes — sin tener que entrar a la
 // pestaña para que se actualice.
 let chatMensajesCache = [];
+let vistaAntesDeChat = 'solicitudes';
+function salirDelChat(){ cambiarVistaApp(vistaAntesDeChat || 'solicitudes'); }
 let chatLecturas = {};
 let unsubscribeChat = null;
 let unsubscribeChatLecturas = null;
@@ -8822,6 +8824,9 @@ function cambiarVistaApp(v){
   if(v === 'host' && (rol === 'consulta' || rol === 'promotor')) return;
   if(v === 'registro' && rol === 'promotor') return;
   if(rol === 'host' && v !== 'host' && v !== 'registro' && v !== 'chat') return;
+  // Recuerda a qué pantalla volver cuando se use la flecha "atrás" del
+  // Chat (que ahora es pantalla completa, sin la barra de pestañas).
+  if(v === 'chat' && vistaApp !== 'chat') vistaAntesDeChat = vistaApp;
   vistaApp = v;
   if(v === 'solicitudes') cerrarToastNuevaSolicitud();
   document.getElementById('toggleSolicitudes').classList.toggle('active', v==='solicitudes');
@@ -8874,6 +8879,8 @@ function cambiarVistaApp(v){
       appRootEl.classList.add('chat-modo');
       ajustarAlturaChat();
     }
+    const nombreHeaderChat = document.getElementById('chatHeaderNombre');
+    if(nombreHeaderChat && usuarioActual) nombreHeaderChat.textContent = usuarioActual.nombre || usuarioActual.iniciales || 'Chat interno';
     renderChatInterno();
     marcarChatLeido();
   } else if(appRootEl){
