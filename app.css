@@ -2073,6 +2073,16 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
 .app.chat-modo{
   position:fixed; inset:0; height:auto; z-index:300;
 }
+/* En el Chat se oculta el logo/versión y las dos franjas de "Conectado"/
+   "En línea ahora" — igual que WhatsApp no muestra su logo cuando estás
+   escribiendo, así el chat aprovecha todo el espacio y no empuja el
+   teclado ni los mensajes hacia afuera. La barra de pestañas (.app-toggle)
+   SÍ se queda visible, para poder salir del Chat en cualquier momento. */
+.app.chat-modo .logo-header,
+.app.chat-modo .estado-row,
+.app.chat-modo .evento-promotor-banner{
+  display:none;
+}
 #pantallaChat{
   flex-direction:column;
   flex:1; min-height:0;
