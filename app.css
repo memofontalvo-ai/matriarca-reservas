@@ -2137,7 +2137,14 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
 }
 .chat-input{
   flex:1; background:var(--panel-alt); border:1px solid var(--border); color:var(--text);
-  border-radius:20px; padding:10px 16px; font-size:14px; min-width:0;
+  border-radius:20px; padding:10px 16px; min-width:0;
+  /* v7.19 — la causa real del "se sale del margen al escribir": con
+     letra menor a 16px, el iPhone hace zoom automático de TODA la
+     página en cuanto tocas el campo (es un comportamiento de Safari,
+     no nuestro). Ese zoom corrido es lo que hacía ver el "+" y el
+     micrófono fuera de la pantalla. Con 16px, Safari no hace ese zoom
+     y la pantalla se queda exactamente igual, con o sin teclado. */
+  font-size:16px;
 }
 .chat-input:focus{outline:none; border-color:var(--gold);}
 .chat-send-btn{
