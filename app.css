@@ -2060,22 +2060,25 @@ main{flex:none; display:block; overflow:visible; min-height:0;}
    mapa {uid: milisDeLaUltimaVezQueEsePerfilAbrióElChat} para calcular el
    numerito de no leídos de cada quien — igual de en vivo que el badge de
    Solicitudes, no hace falta abrir la pestaña para que se actualice. */
-/* v7.12: el chat queda FIJO en su propio recuadro (como WhatsApp), ya no
-   se mueve con el scroll de toda la página. JS (ajustarAlturaChat) calcula
-   el "top" justo debajo de la barra de pestañas y la altura real visible
-   del teléfono (usando visualViewport para que el teclado no lo tape). */
+/* v7.16: el chat queda fijo como WhatsApp con un método simple y sólido —
+   nada de JavaScript calculando alturas a mano (eso fallaba cuando la
+   página venía con scroll desde otra pestaña, o cuando se abría el
+   teclado, y terminaba escondiendo la barra de arriba). Ahora, mientras
+   se está en el Chat, TODA la app (#appRoot, clase .chat-modo) se fija al
+   tamaño real y visible de la pantalla — la barra de pestañas y el chat
+   quedan juntos dentro de esa misma caja fija, así que no dependen de
+   ningún cálculo ni del scroll que hubiera antes. Cuando el teléfono abre
+   el teclado, el navegador reacomoda esa caja fija solo (igual que
+   cualquier app nativa), sin que nada se esconda arriba. */
+.app.chat-modo{
+  position:fixed; inset:0; height:auto; z-index:300;
+}
 #pantallaChat{
   flex-direction:column;
-  position:fixed; left:0; right:0; z-index:40;
+  flex:1; min-height:0;
   background:var(--bg);
 }
-/* Mientras se está en el Chat, la página de fondo queda "congelada" (no
-   scrollea) para que el teclado del teléfono no la mueva ni la esconda;
-   el JS guarda y restaura la posición de scroll al entrar/salir. */
-body.chat-activo{
-  position:fixed; left:0; right:0; width:100%; overflow:hidden;
-}
-.chat-wrap{display:flex; flex-direction:column; flex:1; min-height:0; height:100%;}
+.chat-wrap{display:flex; flex-direction:column; flex:1; min-height:0;}
 .chat-mensajes{
   flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
   padding:14px 10px 6px; display:flex; flex-direction:column; gap:3px;

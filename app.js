@@ -48,7 +48,7 @@
   (function(){
     var origen = document.querySelector('.version-tag');
     var destino = document.getElementById('headerVersionLine');
-    if(origen && destino) destino.textContent = origen.textContent + ' · js6.79'; // marca: confirma que app.js y app.html son de la misma entrega
+    if(origen && destino) destino.textContent = origen.textContent + ' · js6.80'; // marca: confirma que app.js y app.html son de la misma entrega
   })();
 
 /* ============ SEGURIDAD: ESCAPE DE HTML ============ */
@@ -3451,7 +3451,6 @@ function iniciarListenerReservas(){
 // en vivo igual que el badge de Solicitudes — sin tener que entrar a la
 // pestaña para que se actualice.
 let chatMensajesCache = [];
-let scrollGuardadoPreChat = 0;
 let chatLecturas = {};
 let unsubscribeChat = null;
 let unsubscribeChatLecturas = null;
@@ -3682,27 +3681,20 @@ function verImagenChatGrande(src){
 function cerrarImagenChatGrande(){
   document.getElementById('chatImgViewer').classList.remove('open');
 }
+// Mientras se está en el Chat (ver cambiarVistaApp), mantiene la caja fija
+// de #appRoot ajustada al tamaño REAL visible del teléfono (visualViewport),
+// no al tamaño "de layout" que no se entera del teclado. Así, cuando el
+// teclado se abre, la caja entera se encoge a lo que de verdad se ve —
+// la barra de pestañas de arriba nunca queda tapada ni se esconde, y el
+// chat (que ocupa el resto con flexbox) se acomoda solo.
 function ajustarAlturaChat(){
-  const pant = document.getElementById('pantallaChat');
-  if(!pant || pant.style.display === 'none') return;
-  const barra = document.querySelector('.app-toggle');
+  const appRootEl = document.getElementById('appRoot');
+  if(!appRootEl || !appRootEl.classList.contains('chat-modo')) return;
   const vv = window.visualViewport;
-  if(vv){
-    // En iOS, cuando se abre el teclado, el "visual viewport" se separa del
-    // viewport normal (offsetTop). Hay que restarlo para que la caja del chat
-    // quede alineada con lo que realmente se ve en pantalla, no con la página
-    // "de fondo" que el teclado tapa.
-    const topBarra = barra ? Math.max(0, barra.getBoundingClientRect().bottom - vv.offsetTop) : 0;
-    pant.style.top = (vv.offsetTop + topBarra) + 'px';
-    pant.style.height = Math.max(0, vv.height - topBarra) + 'px';
-  } else {
-    const top = barra ? barra.getBoundingClientRect().bottom : 0;
-    pant.style.top = top + 'px';
-    pant.style.height = Math.max(0, window.innerHeight - top) + 'px';
-  }
+  if(!vv) return;
+  appRootEl.style.top = vv.offsetTop + 'px';
+  appRootEl.style.height = vv.height + 'px';
 }
-window.addEventListener('resize', ajustarAlturaChat);
-window.addEventListener('orientationchange', () => setTimeout(ajustarAlturaChat, 50));
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', ajustarAlturaChat);
   window.visualViewport.addEventListener('scroll', ajustarAlturaChat);
@@ -8870,25 +8862,24 @@ function cambiarVistaApp(v){
   }
   const pantChat = document.getElementById('pantallaChat');
   if(pantChat) pantChat.style.display = v==='chat' ? 'flex' : 'none';
+  const appRootEl = document.getElementById('appRoot') || document.querySelector('.app');
   if(v==='chat'){
-    // Bloquea el scroll de toda la página mientras se está en el Chat, igual
-    // que WhatsApp: así el teclado solo afecta al chat, nunca mueve ni
-    // esconde el resto de la app.
-    scrollGuardadoPreChat = window.scrollY || document.documentElement.scrollTop || 0;
-    document.body.classList.add('chat-activo');
-    document.body.style.top = (-scrollGuardadoPreChat) + 'px';
-    ajustarAlturaChat();
+    // Mientras se está en el Chat, toda la app ("appRoot") queda fijada al
+    // tamaño real de la pantalla (position:fixed + inset:0), con la barra
+    // de pestañas y el chat DENTRO de esa misma caja fija — así no dependen
+    // de en qué parte de la página estuviera el scroll antes de entrar
+    // aquí (eso era lo que fallaba antes). ajustarAlturaChat() la ajusta al
+    // tamaño visible real, y sigue ajustándola sola si se abre el teclado.
+    if(appRootEl){
+      appRootEl.classList.add('chat-modo');
+      ajustarAlturaChat();
+    }
     renderChatInterno();
     marcarChatLeido();
-    const inputChat = document.getElementById('chatInputTexto');
-    if(inputChat && !inputChat._listenerAltura){
-      inputChat.addEventListener('focus', () => setTimeout(ajustarAlturaChat, 300));
-      inputChat._listenerAltura = true;
-    }
-  } else if(document.body.classList.contains('chat-activo')){
-    document.body.classList.remove('chat-activo');
-    document.body.style.top = '';
-    window.scrollTo(0, scrollGuardadoPreChat || 0);
+  } else if(appRootEl){
+    appRootEl.classList.remove('chat-modo');
+    appRootEl.style.top = '';
+    appRootEl.style.height = '';
   }
   if(v==='host') renderHost(); else detenerHostSinReserva();
   if(v==='registro') renderRegistro(); else detenerRegistro();
